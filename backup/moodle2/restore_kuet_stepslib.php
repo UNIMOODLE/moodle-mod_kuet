@@ -34,8 +34,6 @@
 
 use mod_kuet\helpers\question_references;
 
-
-
 /**
  * Kuet activity structure steps class
  */

@@ -31,6 +31,7 @@
  * @author     3IPUNT <contacte@tresipunt.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 $string['abbreviationquestion'] = 'Q';
 $string['accessrestrictions'] = 'Restricciones de acceso';
 $string['active_sessions'] = 'Sesiones activas';

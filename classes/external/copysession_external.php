@@ -47,8 +47,6 @@ use invalid_parameter_exception;
 use mod_kuet\persistents\kuet_questions;
 use mod_kuet\persistents\kuet_sessions;
 
-
-
 /**
  * Copy session class
  */

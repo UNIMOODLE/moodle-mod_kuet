@@ -45,8 +45,6 @@ use mod_kuet\kuet;
 use mod_kuet\persistents\kuet_questions_responses;
 use moodle_exception;
 
-
-
 /**
  * Delete responses class
  */

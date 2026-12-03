@@ -53,8 +53,6 @@ use question_definition;
 use stdClass;
 use mod_kuet\interfaces\questionType;
 
-
-
 /**
  * Match question class
  */

@@ -31,7 +31,9 @@
  * @author     3IPUNT <contacte@tresipunt.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 declare(strict_types=1);
+
 // Define unimoodleservercli constant.
 define('UNIMOOODLESERVERCLI', value: "UNIMOODLEKUET");
 // @phpcs:disable PHP0420
@@ -498,7 +500,8 @@ class unimoodleservercli extends websockets {
                     }
                 }
             }
-        } else { // All users in this sid.
+        } else {
+            // All users in this sid.
             $responsetext = $this->get_response_from_action($user, $data['action'], $data);
             if ($responsetext !== '' && isset($this->sidusers[$scopekey])) {
                 $this->send_masked($this->sidusers[$scopekey], $responsetext);
@@ -533,9 +536,7 @@ class unimoodleservercli extends websockets {
         // Add the user to the list of all users on the socket.
         $this->users[$user->usersocketid] = $user;
         $this->sockets[$user->usersocketid] = $socket;
-        /* inactivity time for SSL client https://bugs.php.net/bug.php?id=70939
-        $sock = socket_import_stream ($socket);
-        socket_set_option($sock, SOL_SOCKET, SO_KEEPALIVE, 1);*/
+        // SSL client inactivity is discussed at https://bugs.php.net/bug.php?id=70939.
         // We return the usersocketid only to the new user so that responds by identifying with newuser.
         $this->send_masked([$user], json_encode([
                 'action' => 'connect',

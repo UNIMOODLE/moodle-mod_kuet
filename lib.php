@@ -39,6 +39,7 @@ use core_completion\api;
 use mod_kuet\helpers\question_references;
 use mod_kuet\api\grade;
 use mod_kuet\persistents\kuet;
+
 defined('MOODLE_INTERNAL') || die;
 global $CFG;
 require_once($CFG->dirroot . '/lib/gradelib.php');
@@ -598,7 +599,8 @@ function mod_kuet_grade_item_update(stdClass $data, $grades = null) {
         return null;
     }
     $params = ['itemname' => $data->name, 'iteminstance' => $data->id];
-    if (property_exists($data, 'cmidnumber')) { // May not be always present.
+    // The course module ID number may not always be present.
+    if (property_exists($data, 'cmidnumber')) {
         $params['idnumber'] = $data->cmidnumber;
     }
 

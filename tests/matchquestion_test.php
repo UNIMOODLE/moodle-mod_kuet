@@ -43,6 +43,7 @@ require_once(__DIR__ . '/session_fixture_trait.php');
 /**
  * Match question test class
  *
+ * @package mod_kuet
  * @covers \mod_kuet\models\matchquestion::get_simple_mark
  * @covers \mod_kuet\models\matchquestion::export_question
  * @covers \mod_kuet\models\matchquestion::get_question_report

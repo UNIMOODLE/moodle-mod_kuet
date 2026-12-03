@@ -33,6 +33,7 @@
  */
 
 namespace mod_kuet\persistents;
+
 use coding_exception;
 use context_module;
 use core\invalid_persistent_exception;

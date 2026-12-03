@@ -43,6 +43,7 @@ require_once(__DIR__ . '/session_fixture_trait.php');
 /**
  * Backup and restore test class
  *
+ * @package mod_kuet
  * @covers \restore_kuet_activity_structure_step
  * @copyright   3iPunt <https://www.tresipunt.com/>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later

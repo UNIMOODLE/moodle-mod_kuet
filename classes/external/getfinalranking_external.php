@@ -49,8 +49,6 @@ use mod_kuet\persistents\kuet_sessions;
 use moodle_exception;
 use moodle_url;
 
-
-
 /**
  * Get final ranking class
  */

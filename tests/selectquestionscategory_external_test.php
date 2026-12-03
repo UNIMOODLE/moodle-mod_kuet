@@ -34,6 +34,7 @@ require_once(__DIR__ . '/questionbank_scenario_trait.php');
 /**
  * Select questions category test class
  *
+ * @package mod_kuet
  * @covers \mod_kuet\external\selectquestionscategory_external
  * @copyright   3iPunt <https://www.tresipunt.com/>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later

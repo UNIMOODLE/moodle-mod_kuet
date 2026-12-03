@@ -15,7 +15,9 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 namespace mod_kuet;
+
 use mod_kuet\models\questions;
+
 /**
  * Get question service test
  *

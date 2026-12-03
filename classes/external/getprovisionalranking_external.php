@@ -47,8 +47,6 @@ use mod_kuet\models\sessions;
 use mod_kuet\persistents\kuet_sessions;
 use moodle_exception;
 
-
-
 /**
  * Get provisional ranking class
  */

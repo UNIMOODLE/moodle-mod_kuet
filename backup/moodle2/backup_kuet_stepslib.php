@@ -32,9 +32,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-
 use mod_kuet\helpers\question_references;
-
 
 /**
  * Define the complete choice structure for backup, with file and id annotations.

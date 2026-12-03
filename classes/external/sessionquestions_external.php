@@ -53,8 +53,6 @@ use moodle_url;
 use pix_icon;
 use stdClass;
 
-
-
 /**
  * Session questions class
  */

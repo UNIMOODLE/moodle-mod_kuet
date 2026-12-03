@@ -33,6 +33,7 @@
  */
 
 namespace mod_kuet\output\views;
+
 use dml_exception;
 use mod_kuet\persistents\kuet_sessions;
 use moodle_exception;

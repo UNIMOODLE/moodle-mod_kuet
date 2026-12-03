@@ -55,8 +55,6 @@ use question_definition;
 use stdClass;
 use mod_kuet\interfaces\questionType;
 
-
-
 /**
  * Short question type model class
  */
@@ -228,7 +226,8 @@ class shortanswer extends questions implements questionType {
                 $answers[$key]['resulticon'] = $icon->export_for_pix();
             $answers[$key]['usersicon'] = $usersicon->export_for_pix();
             $answers[$key]['numticked'] = 0;
-            if ($answer->fraction < 1) { // Answers with punctuation, even if negative.
+            // Answers with punctuation, even if negative.
+            if ($answer->fraction < 1) {
                 $correctanswers[$key]['response'] = $answer->answer;
                 $correctanswers[$key]['score'] = grade::get_rounded_mark($questiondata->defaultmark * $answer->fraction);
             }

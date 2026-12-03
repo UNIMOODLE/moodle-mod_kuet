@@ -49,8 +49,6 @@ use moodle_exception;
 use moodle_url;
 use stdClass;
 
-
-
 /**
  * Session finished class
  */

@@ -52,8 +52,6 @@ use question_definition;
 use stdClass;
 use mod_kuet\interfaces\questionType;
 
-
-
 /**
  * Description question model class
  */
