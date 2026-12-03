@@ -165,5 +165,16 @@ function xmldb_kuet_upgrade($oldversion) {
         // Kuet savepoint reached.
         upgrade_mod_savepoint(true, 2026062501, 'kuet');
     }
+    if ($oldversion < 2026120300) {
+        // Existing sessions keep their original grading method (issue #91).
+        $table = new xmldb_table('kuet_sessions');
+        $field = new xmldb_field('podiumfirst100', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, 0, 'sgrade');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $field->setDefault(1);
+        $dbman->change_field_default($table, $field);
+        upgrade_mod_savepoint(true, 2026120300, 'kuet');
+    }
     return true;
 }

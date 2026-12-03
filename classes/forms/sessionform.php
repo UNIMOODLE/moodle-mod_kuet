@@ -107,6 +107,20 @@ class sessionform extends moodleform {
             $mform->setType('sgrade', PARAM_INT);
             $mform->addHelpButton('sgrade', 'sgrade', 'kuet');
 
+            $mform->addElement('checkbox', 'podiumfirst100', get_string('podiumfirst100', 'mod_kuet'));
+            $mform->setType('podiumfirst100', PARAM_INT);
+            $mform->setDefault('podiumfirst100', 1);
+            $mform->addHelpButton('podiumfirst100', 'podiumfirst100', 'mod_kuet');
+            $mform->addElement('hidden', 'podiumfirst100present', 1);
+            $mform->setType('podiumfirst100present', PARAM_INT);
+            $mform->hideIf('podiumfirst100', 'sgrade', 'notchecked');
+            foreach (
+                [sessions::INACTIVE_MANUAL, sessions::INACTIVE_PROGRAMMED, sessions::RACE_MANUAL,
+                    sessions::RACE_PROGRAMMED] as $mode
+            ) {
+                $mform->hideIf('podiumfirst100', 'sessionmode', 'eq', $mode);
+            }
+
             // Mandatory attendance (KUETEDUCAM-72). Only relevant when the session
             // is graded (sgrade), so it is hidden unless sgrade is checked. When
             // unchecked, students who do not attend (answer no question) are

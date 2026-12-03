@@ -304,6 +304,10 @@ final class grade_test extends \advanced_testcase {
         $sessiongrademax = 10.0;
         [$course, $kuet, $sid, $generator] = $this->create_kuet_session($sessiongrademax, sessions::PODIUM_MANUAL);
 
+        $session = new \mod_kuet\persistents\kuet_sessions($sid);
+        $session->set('podiumfirst100', 0);
+        $session->update();
+
         $questiongenerator = self::getDataGenerator()->get_plugin_generator('core_question');
         $cat = $questiongenerator->create_question_category();
         $mcq = $questiongenerator->create_question(questions::MULTICHOICE, null, ['category' => $cat->id]);
@@ -339,6 +343,134 @@ final class grade_test extends \advanced_testcase {
             grade::get_normalized_session_grade($student->id, $sid, $kuet->id),
             0.00001
         );
+    }
+
+    /**
+     * Test first-place normalisation and the theoretical maximum in both podium modes.
+     *
+     * @return void
+     */
+    public function test_podium_first_place_and_no_time(): void {
+        global $DB;
+        $this->resetAfterTest();
+        foreach ([sessions::PODIUM_MANUAL, sessions::PODIUM_PROGRAMMED] as $mode) {
+            [$course, $kuet, $sid, $generator] = $this->create_kuet_session(10.0, $mode);
+            $questiongenerator = self::getDataGenerator()->get_plugin_generator('core_question');
+            $cat = $questiongenerator->create_question_category();
+            $mcq = $questiongenerator->create_question(questions::MULTICHOICE, null, ['category' => $cat->id]);
+            $generator->add_questions_to_session([
+                ['questionid' => $mcq->id, 'sessionid' => $sid, 'kuetid' => $kuet->id, 'qtype' => questions::MULTICHOICE],
+            ]);
+            \mod_kuet\external\startsession_external::startsession($kuet->cmid, $sid);
+            \mod_kuet\persistents\kuet_sessions::update_status($sid, sessions::SESSION_STARTED);
+            $first = self::getDataGenerator()->create_and_enrol($course);
+            $second = self::getDataGenerator()->create_and_enrol($course);
+            $question = kuet_questions::get_record(['questionid' => $mcq->id, 'sessionid' => $sid]);
+            $this->assertEqualsWithDelta(0, grade::get_normalized_session_grade($first->id, $sid, $kuet->id), 0.00001);
+            $this->answer_multichoice_correct($mcq, $question->get('id'), $kuet, $sid, $first, 8);
+            $this->answer_multichoice_correct($mcq, $question->get('id'), $kuet, $sid, $second, 4);
+            $this->assertEqualsWithDelta(
+                10,
+                grade::get_normalized_session_grade($first->id, $sid, $kuet->id),
+                0.00001,
+                $mode . ' raw=' . grade::get_session_grade($first->id, $sid, $kuet->id) . ' responses=' .
+                count(kuet_questions_responses::get_session_responses_for_user($first->id, $sid, $kuet->id))
+            );
+            $this->assertEqualsWithDelta(5, grade::get_normalized_session_grade($second->id, $sid, $kuet->id), 0.00001);
+
+            $session = new \mod_kuet\persistents\kuet_sessions($sid);
+            $session->set('sgrade', 1);
+            $session->update();
+            $activity = new \mod_kuet\persistents\kuet($kuet->id);
+            $activity->set('grademethod', grade::MOD_OPTION_GRADE_HIGHEST);
+            $activity->update();
+            foreach ([$first, $second] as $student) {
+                self::setUser($student);
+                $event = \mod_kuet\event\session_ended::create([
+                    'objectid' => $sid,
+                    'context' => \context_module::instance($kuet->cmid),
+                ]);
+                \mod_kuet\observer::session_ended($event);
+            }
+            $storedgrade = \mod_kuet\persistents\kuet_sessions_grades::get_record([
+                'kuet' => $kuet->id, 'session' => $sid, 'userid' => $second->id,
+            ]);
+            $this->assertNotFalse($storedgrade);
+            $this->assertEqualsWithDelta(5, (float) $storedgrade->get('grade'), 0.00001);
+            $item = $DB->get_record('grade_items', [
+                'itemtype' => 'mod', 'itemmodule' => 'kuet', 'iteminstance' => $kuet->id,
+            ], '*', MUST_EXIST);
+            $gradebook = $DB->get_record('grade_grades', ['itemid' => $item->id, 'userid' => $second->id], '*', MUST_EXIST);
+            $this->assertEqualsWithDelta(5, (float) $gradebook->rawgrade, 0.00001);
+            $response = kuet_questions_responses::get_record([
+                'kuet' => $kuet->id, 'session' => $sid, 'kid' => $question->get('id'), 'userid' => $first->id,
+            ]);
+            grade::set_response_manual_mark($response, (float) $mcq->defaultmark / 4, 'Correction');
+            $secondgrade = \mod_kuet\persistents\kuet_sessions_grades::get_record([
+                'kuet' => $kuet->id, 'session' => $sid, 'userid' => $second->id,
+            ]);
+            $this->assertEqualsWithDelta(10, (float) $secondgrade->get('grade'), 0.00001);
+            grade::set_response_manual_mark($response, (float) $mcq->defaultmark, 'Restored');
+
+            $session = new \mod_kuet\persistents\kuet_sessions($sid);
+            $session->set('podiumfirst100', 0);
+            $session->update();
+            $this->assertEqualsWithDelta(8, grade::get_normalized_session_grade($first->id, $sid, $kuet->id), 0.00001);
+            $this->assertEqualsWithDelta(4, grade::get_normalized_session_grade($second->id, $sid, $kuet->id), 0.00001);
+
+            $session->set('timemode', sessions::NO_TIME);
+            $session->update();
+            $question->set('timelimit', 0);
+            $question->update();
+            $this->assertEqualsWithDelta(10, grade::get_normalized_session_grade($first->id, $sid, $kuet->id), 0.00001);
+        }
+    }
+
+    /**
+     * The leading team determines the maximum grade for all members.
+     *
+     * @return void
+     */
+    public function test_podium_first_place_for_groups(): void {
+        $this->resetAfterTest();
+        [$course, $kuet, $sid, $generator] = $this->create_kuet_session(10.0, sessions::PODIUM_MANUAL);
+        $gen = self::getDataGenerator();
+        $grouping = $gen->create_grouping(['courseid' => $course->id]);
+        $teams = [];
+        foreach ([8, 4] as $timeleft) {
+            $group = $gen->create_group(['courseid' => $course->id]);
+            $gen->create_grouping_group(['groupingid' => $grouping->id, 'groupid' => $group->id]);
+            $members = [];
+            for ($i = 0; $i < 2; $i++) {
+                $member = $gen->create_and_enrol($course);
+                $gen->create_group_member(['groupid' => $group->id, 'userid' => $member->id]);
+                $members[] = $member;
+            }
+            $teams[] = [$members, $timeleft];
+        }
+        $session = new \mod_kuet\persistents\kuet_sessions($sid);
+        $session->set('groupings', $grouping->id);
+        $session->update();
+        $questiongenerator = $gen->get_plugin_generator('core_question');
+        $category = $questiongenerator->create_question_category();
+        $mcq = $questiongenerator->create_question(questions::MULTICHOICE, null, ['category' => $category->id]);
+        $generator->add_questions_to_session([
+            ['questionid' => $mcq->id, 'sessionid' => $sid, 'kuetid' => $kuet->id, 'qtype' => questions::MULTICHOICE],
+        ]);
+        \mod_kuet\external\startsession_external::startsession($kuet->cmid, $sid);
+        $question = kuet_questions::get_record(['questionid' => $mcq->id, 'sessionid' => $sid]);
+        foreach ($teams as [$members, $timeleft]) {
+            $this->answer_multichoice_correct($mcq, $question->get('id'), $kuet, $sid, $members[0], $timeleft);
+        }
+        foreach ($teams as [$members, $timeleft]) {
+            foreach ($members as $member) {
+                $this->assertEqualsWithDelta(
+                    $timeleft / 8 * 10,
+                    grade::get_normalized_session_grade($member->id, $sid, $kuet->id),
+                    0.00001
+                );
+            }
+        }
     }
 
     /**
@@ -495,6 +627,7 @@ final class grade_test extends \advanced_testcase {
             'anonymousanswer' => 0,
             'sessionmode' => $sessionmode,
             'sgrade' => 0,
+            'podiumfirst100' => 1,
             'mandatoryattendance' => $mandatory,
             'countdown' => 0,
             'showgraderanking' => 0,

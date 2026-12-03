@@ -95,6 +95,44 @@ final class sessions_test extends \advanced_testcase {
     }
 
     /**
+     * The shared session description identifies winner-normalised podium grading only when active.
+     *
+     * @return void
+     */
+    public function test_session_config_podium_first_place(): void {
+        $this->resetAfterTest();
+        $course = self::getDataGenerator()->create_course();
+        $kuet = self::getDataGenerator()->create_module('kuet', ['course' => $course->id]);
+        $this->sessionmock['kuetid'] = $kuet->id;
+        $this->sessionmock['sgrade'] = 1;
+        $this->sessionmock['podiumfirst100'] = 1;
+        $generator = self::getDataGenerator()->get_plugin_generator('mod_kuet');
+        $sid = $generator->create_session($kuet, (object) $this->sessionmock);
+        $session = new kuet_sessions($sid);
+
+        foreach (
+            [
+            [sessions::PODIUM_MANUAL, 1, 1, get_string('yes') . ' (' . get_string('podium100label', 'mod_kuet') . ')'],
+            [sessions::PODIUM_PROGRAMMED, 1, 1, get_string('yes') . ' (' . get_string('podium100label', 'mod_kuet') . ')'],
+            [sessions::PODIUM_MANUAL, 1, 0, get_string('yes')],
+            [sessions::PODIUM_MANUAL, 0, 1, get_string('no')],
+            [sessions::RACE_MANUAL, 1, 1, get_string('yes')],
+            ] as [$mode, $graded, $first100, $expected]
+        ) {
+            $session->set('sessionmode', $mode);
+            $session->set('sgrade', $graded);
+            $session->set('podiumfirst100', $first100);
+            $session->update();
+            $config = sessions::get_session_config($sid, $kuet->cmid);
+            $gradeconfig = array_values(array_filter($config, static function ($item) {
+                return $item['configname'] === get_string('sgrade', 'mod_kuet');
+            }));
+            $this->assertCount(1, $gradeconfig);
+            $this->assertSame($expected, $gradeconfig[0]['configvalue']);
+        }
+    }
+
+    /**
      * Delete session test
      *
      * @return bool
