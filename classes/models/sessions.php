@@ -185,6 +185,38 @@ class sessions {
         }
         return $this->list;
     }
+
+    /**
+     * Update the schedule of a programmed session.
+     *
+     * @param int $sessionid Session ID.
+     * @param int $startdate New start timestamp.
+     * @param int $enddate New end timestamp.
+     * @return bool Whether the session was updated.
+     * @throws coding_exception
+     * @throws invalid_persistent_exception
+     */
+    public function update_schedule(int $sessionid, int $startdate, int $enddate): bool {
+        foreach ($this->get_list() as $session) {
+            if ((int)$session->get('id') !== $sessionid || !$session->is_programmed_mode()) {
+                continue;
+            }
+
+            $session->set('startdate', $startdate);
+            $session->set('enddate', $enddate);
+            $session->set('timemodified', time());
+            $session->set('automaticstart', $startdate > 0 && $enddate > 0 ? 1 : 0);
+
+            if ((int)$session->get('status') === self::SESSION_FINISHED && $startdate > time()) {
+                $session->set('status', self::SESSION_ACTIVE);
+            }
+
+            return $session->update();
+        }
+
+        return false;
+    }
+
     /**
      * Export form
      *
