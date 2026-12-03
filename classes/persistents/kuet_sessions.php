@@ -38,6 +38,7 @@ use context_module;
 use core\invalid_persistent_exception;
 use core\persistent;
 use dml_exception;
+use mod_kuet\api\groupmode;
 use mod_kuet\event\session_ended;
 use mod_kuet\models\sessions;
 use mod_kuet\models\sessions as sessionsmodel;
@@ -302,6 +303,10 @@ class kuet_sessions extends persistent {
      */
     public static function mark_session_started(int $sid): void {
         global $DB;
+        $session = new kuet_sessions($sid);
+        if ($session->is_group_mode()) {
+            groupmode::require_valid_grouping($session->get('groupings'));
+        }
         // All open sessions end, ensuring that no more than one session is logged on.
         $activesession = $DB->get_records(self::TABLE, ['status' => sessionsmodel::SESSION_STARTED]);
         foreach ($activesession as $active) {
@@ -315,7 +320,6 @@ class kuet_sessions extends persistent {
                 $session->update();
             }
         }
-        $session = new kuet_sessions($sid);
         $session->set('status', sessionsmodel::SESSION_STARTED);
         // Solo se modifica la fecha de inicio en caso que el inicio no sea automatico.
         if ($session->get('automaticstart') != 1) {
@@ -334,6 +338,9 @@ class kuet_sessions extends persistent {
      */
     public static function mark_session_active(int $sid): void {
         $session = new kuet_sessions($sid);
+        if ($session->is_group_mode()) {
+            groupmode::require_valid_grouping($session->get('groupings'));
+        }
         $session->set('status', sessionsmodel::SESSION_ACTIVE);
         $session->update();
     }

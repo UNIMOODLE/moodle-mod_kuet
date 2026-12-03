@@ -93,7 +93,7 @@
             </div>
             <div class="mb-3 fitem">
             <span data-fieldtype="submit">
-                <a href="{{sessionsurl}}" class="btn btn-primary disabled" data-action="end_create_session">
+                <a href="{{sessionsurl}}" class="btn btn-primary disabled" data-action="end_create_session" data-invalid-grouping="{{#invalidgrouping}}1{{/invalidgrouping}}" {{#invalidgrouping}}aria-disabled="true" tabindex="-1"{{/invalidgrouping}}>
                     {{#str}}end, mod_kuet{{/str}}
                 </a>
             </span>

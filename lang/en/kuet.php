@@ -367,6 +367,7 @@ $string['session_closed'] = 'The session has ended.';
 $string['session_closed_info'] = 'You can now check the activity answers in the following report';
 $string['session_date'] = 'Date';
 $string['session_finishingdate'] = 'End date';
+$string['session_grouping_invalid'] = 'Cannot proceed: {$a}';
 $string['session_groupings_error'] = 'This activity is set as group mode. Every session must have a grouping selected.';
 $string['session_groupings_no_members'] = 'Grouping is empty. Please, select a grouping with participants.';
 $string['session_groupings_same_user_in_groups'] = 'Participants must be part of just one group. Check this participants: {$a}';

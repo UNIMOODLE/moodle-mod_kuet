@@ -49,6 +49,9 @@
                     {{#configvalue}}
                         <small>{{{.}}}</small>
                     {{/configvalue}}
+                    {{#grouperror}}
+                        <small class="text-danger" role="alert">{{.}}</small>
+                    {{/grouperror}}
                 </div>
             </li>
         {{/config}}

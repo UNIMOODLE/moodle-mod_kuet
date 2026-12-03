@@ -598,6 +598,7 @@ class sessions {
         $data->cmid = required_param('cmid', PARAM_INT);
         $data->kuetid = $this->kuet->id;
         $data->config = self::get_session_config($data->sid, $data->cmid);
+        $data->invalidgrouping = !empty(array_filter($data->config, static fn($item) => !empty($item['grouperror'])));
         $allquestions = (new questions($data->kuetid, $data->cmid, $data->sid))->get_list();
         $questiondata = [];
         foreach ($allquestions as $question) {
@@ -643,12 +644,16 @@ class sessions {
         ];
 
         if ($sessiondata->is_group_mode()) {
-            groupmode::check_all_users_in_groups($cmid, $sessiondata->get('groupings'));
+            $grouperror = groupmode::get_grouping_validation_error($sessiondata->get('groupings'));
+            if (!$grouperror) {
+                groupmode::check_all_users_in_groups($cmid, $sessiondata->get('groupings'));
+            }
             $names = groupmode::get_grouping_groups_name($sessiondata->get('groupings'));
             $data[] = [
                 'iconconfig' => 'groups',
                 'configname' => get_string('groupmode', 'mod_kuet'),
                 'configvalue' => implode(',', $names),
+                'grouperror' => $grouperror,
             ];
         }
 
@@ -781,7 +786,7 @@ class sessions {
     public static function get_session_results(int $sid, int $cmid): array {
         global $PAGE;
         [$course, $cm] = get_course_and_cm_from_cmid($cmid);
-        $users = enrol_get_course_users($course->id, true);
+        $users = array_column(enrol_get_course_users($course->id, true), null, 'id');
         $session = kuet_sessions::get_record(['id' => $sid]);
         $questions = (new questions($session->get('kuetid'), $cmid, $sid))->get_list();
         $students = [];
@@ -1148,7 +1153,7 @@ class sessions {
     ): array {
         global $PAGE, $USER;
         [$course, $cm] = get_course_and_cm_from_cmid($cmid);
-        $users = enrol_get_course_users($course->id, true);
+        $users = array_column(enrol_get_course_users($course->id, true), null, 'id');
         $students = [];
         $sid = $session->get('id');
         foreach ($users as $user) {
@@ -1324,7 +1329,7 @@ class sessions {
         context_module $context
     ): array {
         global $PAGE, $USER;
-        $users = enrol_get_course_users($courseid, true);
+        $users = array_column(enrol_get_course_users($courseid, true), null, 'id');
         $students = [];
         foreach ($users as $user) {
             if (

@@ -367,6 +367,7 @@ $string['session_closed'] = 'La sesión ha finalizado.';
 $string['session_closed_info'] = 'Ahora puedes consultar las respuestas de la actividad en el siguiente informe';
 $string['session_date'] = 'Fecha';
 $string['session_finishingdate'] = 'Fecha fin';
+$string['session_grouping_invalid'] = 'No se puede continuar: {$a}';
 $string['session_groupings_error'] = 'Esta actividad está configurada en modo grupos. Cada sesión debe tener seleccionado un agrupamiento.';
 $string['session_groupings_no_members'] = 'El agrupamiento está vacio. Por favor, selecciona una agrupamiento con participantes.';
 $string['session_groupings_same_user_in_groups'] = 'Cada participante, solo debe pertenecer a un grupo del agrupamiento. Comprueba los siguientes participantes: {$a}';

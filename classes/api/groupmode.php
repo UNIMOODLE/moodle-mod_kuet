@@ -170,17 +170,9 @@ class groupmode {
      * @throws dml_exception
      */
     public static function get_grouping_groups_name(int $groupingid): array {
-        $groups = groups_get_grouping_members($groupingid, 'u.id,gg.groupid');
-        $names = [];
-        $groupids = [];
-        foreach ($groups as $group) {
-            if (!in_array($group->groupid, $groupids)) {
-                $g = groups_get_group($group->groupid, 'name');
-                $names[] = $g->name;
-                $groupids[] = $group->groupid;
-            }
-        }
-        return $names;
+        return array_map(static function ($group) {
+            return $group->name;
+        }, self::get_grouping_groups($groupingid));
     }
 
     /**
@@ -191,7 +183,7 @@ class groupmode {
      * @throws dml_exception
      */
     public static function get_grouping_groups(int $groupingid): array {
-        $groups = groups_get_grouping_members($groupingid, 'u.id,gg.groupid');
+        $groups = groups_get_grouping_members($groupingid, 'gm.id AS membershipid, u.id, gg.groupid');
         $data = [];
         if (!$groups) {
             return $data;
@@ -214,7 +206,7 @@ class groupmode {
      * @return array
      */
     public static function get_grouping_userids(int $groupingid): array {
-        $groupmembers = groups_get_grouping_members($groupingid, 'u.id');
+        $groupmembers = self::get_grouping_users($groupingid);
         return array_map(static function ($user) {
             return $user->id;
         }, $groupmembers);
@@ -227,7 +219,8 @@ class groupmode {
      * @return array
      */
     public static function get_grouping_users(int $groupingid): array {
-        return groups_get_grouping_members($groupingid, 'u.id');
+        $members = groups_get_grouping_members($groupingid, 'gm.id AS membershipid, u.id');
+        return array_column($members, null, 'id');
     }
 
     /**
@@ -238,7 +231,7 @@ class groupmode {
      * @return array
      */
     public static function get_grouping_group_members_by_userid(int $groupingid, int $userid): array {
-        $allmembers = groups_get_grouping_members($groupingid, 'u.id, gg.groupid');
+        $allmembers = groups_get_grouping_members($groupingid, 'gm.id AS membershipid, u.id, gg.groupid');
         $groupid = 0;
         foreach ($allmembers as $gmember) {
             if ((int)$gmember->id === $userid) {
@@ -322,14 +315,47 @@ class groupmode {
      * @throws dml_exception
      */
     public static function get_grouping_group_members(int $groupingid): array {
-        $members = [];
-        $groups = self::get_grouping_groups($groupingid);
-        foreach ($groups as $group) {
-            $groupmembers = groups_get_members($group->id, 'u.id,u.username');
-            foreach ($groupmembers as $groupmember) {
-                $members[] = $groupmember;
-            }
+        return array_values(groups_get_grouping_members(
+            $groupingid,
+            'gm.id AS membershipid, u.id, u.username, gg.groupid'
+        ));
+    }
+
+    /**
+     * Explain why a grouping cannot be used for a session, or return an empty string.
+     *
+     * @param int $groupingid The grouping to validate.
+     * @return string The validation error, if any.
+     */
+    public static function get_grouping_validation_error(int $groupingid): string {
+        $members = self::get_grouping_group_members($groupingid);
+        if (!$members) {
+            return get_string('session_groupings_no_members', 'mod_kuet');
         }
-        return $members;
+        $seen = [];
+        $duplicates = [];
+        foreach ($members as $member) {
+            if (isset($seen[$member->id])) {
+                $duplicates[$member->id] = $member->username;
+            }
+            $seen[$member->id] = true;
+        }
+        if ($duplicates) {
+            return get_string('session_groupings_same_user_in_groups', 'mod_kuet', implode(', ', $duplicates));
+        }
+        return '';
+    }
+
+    /**
+     * Reject a grouping that cannot safely be used for a session.
+     *
+     * @param int $groupingid The grouping to validate.
+     * @return void
+     */
+    public static function require_valid_grouping(int $groupingid): void {
+        $error = self::get_grouping_validation_error($groupingid);
+        if ($error !== '') {
+            throw new moodle_exception('session_grouping_invalid', 'mod_kuet', '', $error);
+        }
     }
 }
