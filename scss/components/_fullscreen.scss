@@ -1,6 +1,6 @@
 body.path-mod-kuet.fullscreen { // 3IP there are some bugs outside the preview.
     transition: all .5s ease;
-    margin-left: 0;
+    margin: 0 !important;
     overflow: hidden;
 
     .navbar.fixed-top {
@@ -39,8 +39,12 @@ body.path-mod-kuet.fullscreen { // 3IP there are some bugs outside the preview.
         width: 0 !important;
     }
 
+    #page,
+    #page.drawers {
+        margin: 0 !important;
+    }
+
     #page {
-        margin-top: 0;
         padding: 0;
         height: 100vh;
 
@@ -70,6 +74,10 @@ body.path-mod-kuet.fullscreen { // 3IP there are some bugs outside the preview.
                         width: 100%;
 
                         .session-content {
+                            width: 100%;
+                        }
+
+                        .student-session-layout {
                             width: 100%;
                         }
 
