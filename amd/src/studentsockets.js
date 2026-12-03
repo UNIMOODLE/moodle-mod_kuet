@@ -57,7 +57,9 @@ let ACTIONS = {
 
 let SERVICES = {
     SESSIONFIINISHED: 'mod_kuet_sessionfinished',
-    USERQUESTIONRESPONSE: 'mod_kuet_getuserquestionresponse'
+    USERQUESTIONRESPONSE: 'mod_kuet_getuserquestionresponse',
+    GETPROVISIONALRANKING: 'mod_kuet_getprovisionalranking',
+    GETFINALRANKING: 'mod_kuet_getfinalranking',
 };
 
 let TEMPLATES = {
@@ -259,11 +261,17 @@ Sockets.prototype.initSockets = function() {
                     identifier.append(html);
                     let removeEvents = new CustomEvent('removeEvents');
                     dispatchEvent(removeEvents);
-                    Templates.render(TEMPLATES.PROVISIONALRANKING, response.context).then(function(html, js) {
-                        identifier.html(html);
-                        Templates.runTemplateJS(js);
-                        jQuery(REGION.LOADING).remove();
-                    }).catch(Notification.exception);
+                    let request = {
+                        methodname: SERVICES.GETPROVISIONALRANKING,
+                        args: {sid: sid, cmid: cmid, kid: response.context.kid},
+                    };
+                    Ajax.call([request])[0].done(function(ranking) {
+                        Templates.render(TEMPLATES.PROVISIONALRANKING, ranking).then(function(html, js) {
+                            identifier.html(html);
+                            Templates.runTemplateJS(js);
+                            jQuery(REGION.LOADING).remove();
+                        }).catch(Notification.exception);
+                    }).fail(Notification.exception);
                 });
                 break;
             case 'pauseQuestion':
@@ -364,11 +372,22 @@ Sockets.prototype.initSockets = function() {
                     let identifier = jQuery(REGION.ROOT);
                     identifier.append(html);
                     currentCuestionKqid = response.context.kid;
-                    Templates.render(TEMPLATES.QUESTION, response.context.value).then(function(html, js) {
-                        identifier.html(html);
-                        Templates.runTemplateJS(js);
-                        jQuery(REGION.LOADING).remove();
-                    }).catch(Notification.exception);
+                    const renderEndSession = function(context) {
+                        Templates.render(TEMPLATES.QUESTION, context).then(function(html, js) {
+                            identifier.html(html);
+                            Templates.runTemplateJS(js);
+                            jQuery(REGION.LOADING).remove();
+                        }).catch(Notification.exception);
+                    };
+                    if (response.context.value.ranking) {
+                        let request = {
+                            methodname: SERVICES.GETFINALRANKING,
+                            args: {sid: sid, cmid: cmid},
+                        };
+                        Ajax.call([request])[0].done(renderEndSession).fail(Notification.exception);
+                    } else {
+                        renderEndSession(response.context.value);
+                    }
                 });
                 break;
             case 'teacherQuestionEnd':
