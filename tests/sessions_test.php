@@ -354,6 +354,7 @@ final class sessions_test extends \advanced_testcase {
             self::setUser($viewer);
             $generic = $PAGE->get_renderer('core')->image_url('u/f1')->out(false);
             $provisional = \mod_kuet\external\getprovisionalranking_external::getprovisionalranking($sid, $kuet->cmid, 0);
+            $this->assertTrue($provisional['groupmode']);
             $final = \mod_kuet\external\getfinalranking_external::getfinalranking($sid, $kuet->cmid);
             $finalnames = [$final['firstuserfullname'], $final['seconduserfullname']];
             $finalimages = [$final['firstuserimageurl'], $final['seconduserimageurl']];
@@ -370,6 +371,76 @@ final class sessions_test extends \advanced_testcase {
                 }
             }
         }
+    }
+
+    /**
+     * The waiting room receives private identity separately from the anonymised socket identity.
+     */
+    public function test_anonymous_waiting_room_exports_own_identity(): void {
+        global $PAGE;
+
+        $this->resetAfterTest(true);
+        $generator = self::getDataGenerator();
+        $course = $generator->create_course();
+        $kuet = $generator->create_module('kuet', ['course' => $course->id]);
+        $student = $generator->create_and_enrol($course, 'student', ['picture' => 1]);
+        $grouping = $generator->create_grouping(['courseid' => $course->id]);
+        $group = $generator->create_group(['courseid' => $course->id]);
+        $generator->create_grouping_group(['groupingid' => $grouping->id, 'groupid' => $group->id]);
+        $generator->create_group_member(['groupid' => $group->id, 'userid' => $student->id]);
+        $this->sessionmock['kuetid'] = $kuet->id;
+        $this->sessionmock['anonymousanswer'] = 1;
+        $this->sessionmock['status'] = sessions::SESSION_STARTED;
+        $kuetgenerator = $generator->get_plugin_generator('mod_kuet');
+        $individualsid = $kuetgenerator->create_session($kuet, (object) $this->sessionmock);
+        $this->sessionmock['groupings'] = $grouping->id;
+        $groupsid = $kuetgenerator->create_session($kuet, (object) $this->sessionmock);
+        self::setUser($student);
+        $PAGE->set_url('/mod/kuet/session.php');
+        $PAGE->set_context(\context_module::instance($kuet->cmid));
+        $previousget = $_GET;
+        try {
+            $_GET['cmid'] = $kuet->cmid;
+            $_GET['sid'] = $individualsid;
+            $view = new \mod_kuet\output\views\student_session_view();
+            $individual = $view->export_for_template($PAGE->get_renderer('core'));
+            $this->assertSame('**********', $individual->userfullname);
+            $this->assertEmpty($individual->userimage ?? '');
+            $this->assertSame(fullname($student), $individual->ownname);
+            $picture = new \user_picture($student);
+            $picture->size = 1;
+            $this->assertSame($picture->get_url($PAGE)->out(false), $individual->ownimage);
+
+            $_GET['sid'] = $groupsid;
+            $groupdata = $view->export_for_template($PAGE->get_renderer('core'));
+            $this->assertSame('**********', $groupdata->groupname);
+            $this->assertEmpty($groupdata->groupimage ?? '');
+            $this->assertSame($group->name, $groupdata->ownname);
+            $this->assertSame(\mod_kuet\api\groupmode::get_group_image($group, $groupsid), $groupdata->ownimage);
+        } finally {
+            $_GET = $previousget;
+        }
+    }
+
+    /**
+     * Ranking, race and question report labels follow the session's grouping mode.
+     */
+    public function test_group_mode_result_labels(): void {
+        global $PAGE;
+
+        $this->resetAfterTest(true);
+        self::setAdminUser();
+        $output = $PAGE->get_renderer('core');
+        $teams = get_string('groups', 'mod_kuet');
+        $students = get_string('students', 'mod_kuet');
+        foreach (['mod_kuet/session/raceresults', 'mod_kuet/ranking/provisional'] as $template) {
+            $html = $output->render_from_template($template, ['groupmode' => true]);
+            $this->assertStringContainsString($teams, $html);
+        }
+        $html = $output->render_from_template('mod_kuet/session/raceresults', ['groupmode' => false]);
+        $this->assertStringContainsString($students, $html);
+        $html = $output->render_from_template('mod_kuet/reports/question', ['groupmode' => true, 'numgroups' => 3]);
+        $this->assertStringContainsString(get_string('group_number', 'mod_kuet') . ': 3', $html);
     }
 
     /**

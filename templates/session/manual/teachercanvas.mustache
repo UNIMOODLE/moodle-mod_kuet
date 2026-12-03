@@ -67,7 +67,7 @@
                 {{#pix}}s/users, mod_kuet{{/pix}}
                 <div class="countusers">
                     <span id="countusers">0</span>
-                    <span class="participants">{{#str}}participants, mod_kuet{{/str}}</span>
+                    <span class="participants">{{#groupmode}}{{#str}}groups, mod_kuet{{/str}}{{/groupmode}}{{^groupmode}}{{#str}}participants, mod_kuet{{/str}}{{/groupmode}}</span>
                 </div>
                 {{#hasqrcodeimage}}
                     <div class="imageQr">

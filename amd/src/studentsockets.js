@@ -88,24 +88,8 @@ function Sockets(region, socketurl, port) {
     socketUrl = socketurl;
     portUrl = port;
     this.initSockets();
-    this.disableDevTools();
     this.initListeners();
 }
-
-Sockets.prototype.disableDevTools = function() {
-    document.addEventListener('contextmenu', (e) => e.preventDefault());
-    document.onkeydown = (e) => {
-        return !(event.keyCode === 123 ||
-            this.ctrlShiftKey(e, 'I') ||
-            this.ctrlShiftKey(e, 'J') ||
-            this.ctrlShiftKey(e, 'C') ||
-            (e.ctrlKey && e.keyCode === 'U'.charCodeAt(0)));
-    };
-};
-
-Sockets.prototype.ctrlShiftKey = function(e, keyCode) {
-    return e.ctrlKey && e.shiftKey && e.keyCode === keyCode.charCodeAt(0);
-};
 
 /** @type {jQuery} The jQuery node for the page region. */
 Sockets.prototype.root = null;
@@ -124,6 +108,8 @@ let groupid = 0;
 let groupmode = '';
 let groupimage = null;
 let groupname = null;
+let ownname = null;
+let ownimage = null;
 // Flags for improvised flow.
 let userHasImprovised = false;
 let userHasVoted = false;
@@ -134,6 +120,8 @@ Sockets.prototype.initSockets = function() {
     userid = this.root[0].dataset.userid;
     username = this.root[0].dataset.username;
     userimage = this.root[0].dataset.userimage;
+    ownname = this.root[0].dataset.ownname;
+    ownimage = this.root[0].dataset.ownimage;
     kuetid = this.root[0].dataset.kuetid;
     cmid = this.root[0].dataset.cmid;
     sid = this.root[0].dataset.sid;
@@ -190,10 +178,11 @@ Sockets.prototype.initSockets = function() {
                 let data = response.students;
                 identifier.html('');
                 jQuery.each(data, function (i, student) {
+                    const isOwn = String(student.usersocketid) === String(usersocketid);
                     let templateContext = {
                         'usersocketid': student.usersocketid,
-                        'userimage': student.picture,
-                        'userfullname': student.name,
+                        'userimage': isOwn ? ownimage : student.picture,
+                        'userfullname': isOwn ? ownname : student.name,
                     };
                     Templates.render(TEMPLATES.PARTICIPANT, templateContext).then(function(html) {
                         identifier.append(html);
@@ -207,11 +196,12 @@ Sockets.prototype.initSockets = function() {
                 let grouplist = response.groups;
                 participantshtml.html('');
                 jQuery.each(grouplist, function(i, group) {
+                    const isOwn = String(group.groupid) === String(groupid);
                     let templateContext = {
                         'usersocketid': group.usersocketid,
-                        'groupimage': group.picture,
+                        'groupimage': isOwn ? ownimage : group.picture,
                         'groupid': group.groupid,
-                        'name': group.name,
+                        'name': isOwn ? ownname : group.name,
                         'numgroupusers': group.numgroupusers,
                     };
                     Templates.render(TEMPLATES.GROUPPARTICIPANT, templateContext).then(function(html) {
