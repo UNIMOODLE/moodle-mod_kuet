@@ -98,6 +98,12 @@
     }
 }
 
+@media (orientation: portrait) {
+    .container-fluid.multichoice.question .containt-answers .multichoice-answer {
+        flex-basis: 100%;
+    }
+}
+
 @media (max-width: 991px) {
     .container-fluid.multichoice {
         padding: 15px;
