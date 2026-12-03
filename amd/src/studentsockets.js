@@ -57,7 +57,9 @@ let ACTIONS = {
 
 let SERVICES = {
     SESSIONFIINISHED: 'mod_kuet_sessionfinished',
-    USERQUESTIONRESPONSE: 'mod_kuet_getuserquestionresponse'
+    USERQUESTIONRESPONSE: 'mod_kuet_getuserquestionresponse',
+    GETPROVISIONALRANKING: 'mod_kuet_getprovisionalranking',
+    GETFINALRANKING: 'mod_kuet_getfinalranking',
 };
 
 let TEMPLATES = {
@@ -86,24 +88,8 @@ function Sockets(region, socketurl, port) {
     socketUrl = socketurl;
     portUrl = port;
     this.initSockets();
-    this.disableDevTools();
     this.initListeners();
 }
-
-Sockets.prototype.disableDevTools = function() {
-    document.addEventListener('contextmenu', (e) => e.preventDefault());
-    document.onkeydown = (e) => {
-        return !(event.keyCode === 123 ||
-            this.ctrlShiftKey(e, 'I') ||
-            this.ctrlShiftKey(e, 'J') ||
-            this.ctrlShiftKey(e, 'C') ||
-            (e.ctrlKey && e.keyCode === 'U'.charCodeAt(0)));
-    };
-};
-
-Sockets.prototype.ctrlShiftKey = function(e, keyCode) {
-    return e.ctrlKey && e.shiftKey && e.keyCode === keyCode.charCodeAt(0);
-};
 
 /** @type {jQuery} The jQuery node for the page region. */
 Sockets.prototype.root = null;
@@ -122,6 +108,8 @@ let groupid = 0;
 let groupmode = '';
 let groupimage = null;
 let groupname = null;
+let ownname = null;
+let ownimage = null;
 // Flags for improvised flow.
 let userHasImprovised = false;
 let userHasVoted = false;
@@ -132,6 +120,8 @@ Sockets.prototype.initSockets = function() {
     userid = this.root[0].dataset.userid;
     username = this.root[0].dataset.username;
     userimage = this.root[0].dataset.userimage;
+    ownname = this.root[0].dataset.ownname;
+    ownimage = this.root[0].dataset.ownimage;
     kuetid = this.root[0].dataset.kuetid;
     cmid = this.root[0].dataset.cmid;
     sid = this.root[0].dataset.sid;
@@ -188,10 +178,11 @@ Sockets.prototype.initSockets = function() {
                 let data = response.students;
                 identifier.html('');
                 jQuery.each(data, function (i, student) {
+                    const isOwn = String(student.usersocketid) === String(usersocketid);
                     let templateContext = {
                         'usersocketid': student.usersocketid,
-                        'userimage': student.picture,
-                        'userfullname': student.name,
+                        'userimage': isOwn ? ownimage : student.picture,
+                        'userfullname': isOwn ? ownname : student.name,
                     };
                     Templates.render(TEMPLATES.PARTICIPANT, templateContext).then(function(html) {
                         identifier.append(html);
@@ -205,11 +196,12 @@ Sockets.prototype.initSockets = function() {
                 let grouplist = response.groups;
                 participantshtml.html('');
                 jQuery.each(grouplist, function(i, group) {
+                    const isOwn = String(group.groupid) === String(groupid);
                     let templateContext = {
                         'usersocketid': group.usersocketid,
-                        'groupimage': group.picture,
+                        'groupimage': isOwn ? ownimage : group.picture,
                         'groupid': group.groupid,
-                        'name': group.name,
+                        'name': isOwn ? ownname : group.name,
                         'numgroupusers': group.numgroupusers,
                     };
                     Templates.render(TEMPLATES.GROUPPARTICIPANT, templateContext).then(function(html) {
@@ -259,11 +251,17 @@ Sockets.prototype.initSockets = function() {
                     identifier.append(html);
                     let removeEvents = new CustomEvent('removeEvents');
                     dispatchEvent(removeEvents);
-                    Templates.render(TEMPLATES.PROVISIONALRANKING, response.context).then(function(html, js) {
-                        identifier.html(html);
-                        Templates.runTemplateJS(js);
-                        jQuery(REGION.LOADING).remove();
-                    }).catch(Notification.exception);
+                    let request = {
+                        methodname: SERVICES.GETPROVISIONALRANKING,
+                        args: {sid: sid, cmid: cmid, kid: response.context.kid},
+                    };
+                    Ajax.call([request])[0].done(function(ranking) {
+                        Templates.render(TEMPLATES.PROVISIONALRANKING, ranking).then(function(html, js) {
+                            identifier.html(html);
+                            Templates.runTemplateJS(js);
+                            jQuery(REGION.LOADING).remove();
+                        }).catch(Notification.exception);
+                    }).fail(Notification.exception);
                 });
                 break;
             case 'pauseQuestion':
@@ -364,11 +362,22 @@ Sockets.prototype.initSockets = function() {
                     let identifier = jQuery(REGION.ROOT);
                     identifier.append(html);
                     currentCuestionKqid = response.context.kid;
-                    Templates.render(TEMPLATES.QUESTION, response.context.value).then(function(html, js) {
-                        identifier.html(html);
-                        Templates.runTemplateJS(js);
-                        jQuery(REGION.LOADING).remove();
-                    }).catch(Notification.exception);
+                    const renderEndSession = function(context) {
+                        Templates.render(TEMPLATES.QUESTION, context).then(function(html, js) {
+                            identifier.html(html);
+                            Templates.runTemplateJS(js);
+                            jQuery(REGION.LOADING).remove();
+                        }).catch(Notification.exception);
+                    };
+                    if (response.context.value.ranking) {
+                        let request = {
+                            methodname: SERVICES.GETFINALRANKING,
+                            args: {sid: sid, cmid: cmid},
+                        };
+                        Ajax.call([request])[0].done(renderEndSession).fail(Notification.exception);
+                    } else {
+                        renderEndSession(response.context.value);
+                    }
                 });
                 break;
             case 'teacherQuestionEnd':

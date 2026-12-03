@@ -166,6 +166,10 @@ class student_session_view implements renderable, templatable {
                 $data->kuetid = $session->get('kuetid');
                 $data->userid = $USER->id;
                 $data->userfullname = $USER->firstname . ' ' . $USER->lastname;
+                $data->ownname = fullname($USER);
+                $userpicture = new user_picture($USER);
+                $userpicture->size = 1;
+                $data->ownimage = $userpicture->get_url($PAGE)->out(false);
                 if ($session->get('anonymousanswer') === 1) {
                     unset($data->userimageurl);
                     $data->userfullname = '**********';
@@ -189,14 +193,14 @@ class student_session_view implements renderable, templatable {
                     $data->groupimage = groupmode::get_group_image($group, $sid, 1);
                     $data->groupname = $group->name;
                     $data->groupid = $group->id;
+                    $data->ownname = $data->groupname;
+                    $data->ownimage = $data->groupimage;
                     if ($session->get('anonymousanswer') === 1) {
                         unset($data->groupimage);
                         $data->groupname = '**********';
                     }
                 } else {
-                    $userpicture = new user_picture($USER);
-                    $userpicture->size = 1;
-                    $data->userimage = $userpicture->get_url($PAGE)->out(false);
+                    $data->userimage = $data->ownimage;
                     if ($session->get('anonymousanswer') === 1) {
                         unset($data->userimage);
                         $data->username = '**********';

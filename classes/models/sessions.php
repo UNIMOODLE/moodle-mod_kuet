@@ -185,6 +185,38 @@ class sessions {
         }
         return $this->list;
     }
+
+    /**
+     * Update the schedule of a programmed session.
+     *
+     * @param int $sessionid Session ID.
+     * @param int $startdate New start timestamp.
+     * @param int $enddate New end timestamp.
+     * @return bool Whether the session was updated.
+     * @throws coding_exception
+     * @throws invalid_persistent_exception
+     */
+    public function update_schedule(int $sessionid, int $startdate, int $enddate): bool {
+        foreach ($this->get_list() as $session) {
+            if ((int)$session->get('id') !== $sessionid || !$session->is_programmed_mode()) {
+                continue;
+            }
+
+            $session->set('startdate', $startdate);
+            $session->set('enddate', $enddate);
+            $session->set('timemodified', time());
+            $session->set('automaticstart', $startdate > 0 && $enddate > 0 ? 1 : 0);
+
+            if ((int)$session->get('status') === self::SESSION_FINISHED && $startdate > time()) {
+                $session->set('status', self::SESSION_ACTIVE);
+            }
+
+            return $session->update();
+        }
+
+        return false;
+    }
+
     /**
      * Export form
      *
@@ -669,7 +701,7 @@ class sessions {
     public static function get_session_results(int $sid, int $cmid): array {
         global $PAGE;
         [$course, $cm] = get_course_and_cm_from_cmid($cmid);
-        $users = enrol_get_course_users($course->id, true);
+        $users = array_column(enrol_get_course_users($course->id, true), null, 'id');
         $session = kuet_sessions::get_record(['id' => $sid]);
         $questions = (new questions($session->get('kuetid'), $cmid, $sid))->get_list();
         $students = [];
@@ -697,6 +729,7 @@ class sessions {
                     (new moodle_url('/user/view.php', ['id' => $user->id, 'course' => $course->id]))->out(false);
                 if ($session->get('anonymousanswer')) {
                     $student->userfullname = '**********';
+                    $student->userimageurl = $PAGE->get_renderer('core')->image_url('u/f1')->out(false);
                     $student->userprofileurl = '';
                 }
                 $student->correctanswers = $correctanswers;
@@ -1016,9 +1049,9 @@ class sessions {
         int $kid,
         context_module $context
     ): array {
-        global $PAGE;
+        global $PAGE, $USER;
         [$course, $cm] = get_course_and_cm_from_cmid($cmid);
-        $users = enrol_get_course_users($course->id, true);
+        $users = array_column(enrol_get_course_users($course->id, true), null, 'id');
         $students = [];
         $sid = $session->get('id');
         foreach ($users as $user) {
@@ -1031,8 +1064,8 @@ class sessions {
                 $student = new stdClass();
                 $student->userimageurl = $userpicture->get_url($PAGE)->out(false);
                 $student->userfullname = $user->firstname . ' ' . $user->lastname;
-                if ($session->get('anonymousanswer')) {
-                    $student->userimageurl = '';
+                if ($session->get('anonymousanswer') && (int) $user->id !== (int) $USER->id) {
+                    $student->userimageurl = $PAGE->get_renderer('core')->image_url('u/f1')->out(false);
                     $student->userfullname = '**********';
                 }
                 $userpoints = grade::get_session_grade($user->id, $sid, $session->get('kuetid'));
@@ -1064,10 +1097,13 @@ class sessions {
      * @throws moodle_exception
      */
     public static function get_provisional_ranking_group(kuet_sessions $session, int $kid): array {
+        global $PAGE, $USER;
 
         $groups = groupmode::get_grouping_groups($session->get('groupings'));
         $students = [];
         $sid = $session->get('id');
+        $showown = !has_capability('mod/kuet:startsession', $PAGE->context);
+        $ownshown = false;
         foreach ($groups as $group) {
             $gmembers = groups_get_members($group->id, 'u.id');
             $groupmember = reset($gmembers);
@@ -1076,8 +1112,13 @@ class sessions {
             $student->userimageurl = $groupimage;
             $student->userfullname = $group->name;
             if ($session->get('anonymousanswer')) {
-                $student->userimageurl = '';
+                $student->userimageurl = $PAGE->get_renderer('core')->image_url('u/f1')->out(false);
                 $student->userfullname = '**********';
+                if ($showown && !$ownshown && groups_is_member($group->id, $USER->id)) {
+                    $student->userimageurl = $groupimage;
+                    $student->userfullname = $group->name;
+                    $ownshown = true;
+                }
             }
             $userpoints = grade::get_session_grade($groupmember->id, $sid, $session->get('kuetid'));
             $kresponse = kuet_questions_responses::get_record(['kid' => $kid,
@@ -1185,8 +1226,8 @@ class sessions {
         int $courseid,
         context_module $context
     ): array {
-        global $PAGE;
-        $users = enrol_get_course_users($courseid, true);
+        global $PAGE, $USER;
+        $users = array_column(enrol_get_course_users($courseid, true), null, 'id');
         $students = [];
         foreach ($users as $user) {
             if (
@@ -1198,8 +1239,8 @@ class sessions {
                 $student = new stdClass();
                 $student->userimageurl = $userpicture->get_url($PAGE)->out(false);
                 $student->userfullname = $user->firstname . ' ' . $user->lastname;
-                if ($session->get('anonymousanswer')) {
-                    $student->userimageurl = '';
+                if ($session->get('anonymousanswer') && (int) $user->id !== (int) $USER->id) {
+                    $student->userimageurl = $PAGE->get_renderer('core')->image_url('u/f1')->out(false);
                     $student->userfullname = '**********';
                 }
                 $userpoints = grade::get_session_grade($user->id, $session->get('id'), $session->get('kuetid'));
@@ -1225,8 +1266,11 @@ class sessions {
      * @throws moodle_exception
      */
     private static function get_final_group_ranking(kuet_sessions $session): array {
+        global $PAGE, $USER;
         $groups = groupmode::get_grouping_groups($session->get('groupings'));
         $data = [];
+        $showown = !has_capability('mod/kuet:startsession', $PAGE->context);
+        $ownshown = false;
         foreach ($groups as $group) {
             $gmembers = groups_get_members($group->id, 'u.id');
             $groupmember = reset($gmembers);
@@ -1235,8 +1279,13 @@ class sessions {
             $sessiongroup->userimageurl = $groupimage;
             $sessiongroup->userfullname = $group->name;
             if ($session->get('anonymousanswer')) {
-                $sessiongroup->userimageurl = '';
+                $sessiongroup->userimageurl = $PAGE->get_renderer('core')->image_url('u/f1')->out(false);
                 $sessiongroup->userfullname = '**********';
+                if ($showown && !$ownshown && groups_is_member($group->id, $USER->id)) {
+                    $sessiongroup->userimageurl = $groupimage;
+                    $sessiongroup->userfullname = $group->name;
+                    $ownshown = true;
+                }
             }
             $userpoints = grade::get_session_grade($groupmember->id, $session->get('id'), $session->get('kuetid'));
             $sessiongroup->userpoints = grade::get_rounded_mark($userpoints);
