@@ -141,6 +141,7 @@ $string['gradehighest'] = 'Sesión con la calificación más alta';
 $string['grademethod'] = 'Método de calificación';
 $string['grademethod_help'] = 'Elige el modo para calificar este módulo de actividad. La nota aparecerá en el libro de calificaciones del curso.';
 $string['gradesheader'] = 'Calificacón de la pregunta';
+$string['group_number'] = 'N.º de equipos';
 $string['groupdisconnected'] = 'El grupo {$a} se ha desconectado.';
 $string['groupingremoved'] = 'Esta agrupamiento se ha eliminado o no tiene participantes. No puedes continuar con esta sesión.';
 $string['groupings'] = 'Agrupaciones';

@@ -105,6 +105,7 @@ class getprovisionalranking_external extends external_api {
             'kuetid' => $session->get('kuetid'),
             'numquestions' => $questions->get_num_questions(),
             'ranking' => true,
+            'groupmode' => $session->is_group_mode(),
         ];
     }
 
@@ -134,6 +135,7 @@ class getprovisionalranking_external extends external_api {
             'kuetid' => new external_value(PARAM_INT, 'kuet id'),
             'numquestions' => new external_value(PARAM_INT, 'Number of questions for teacher panel'),
             'ranking' => new external_value(PARAM_BOOL, 'Is a ranking, for control panel context'),
+            'groupmode' => new external_value(PARAM_BOOL, 'Whether the session uses teams'),
         ]);
     }
 }

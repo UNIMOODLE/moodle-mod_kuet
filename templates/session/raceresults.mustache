@@ -49,7 +49,8 @@
 <div class="content-raceresults">
     <div class="users-list">
         <div class="race-student-title">
-            {{#str}}students, mod_kuet{{/str}}
+            {{#groupmode}}{{#str}}groups, mod_kuet{{/str}}{{/groupmode}}
+            {{^groupmode}}{{#str}}students, mod_kuet{{/str}}{{/groupmode}}
         </div>
         <div class="content-users" id="content-users">
             {{#userresults}}
@@ -87,7 +88,7 @@
                 </div>
                 <div class="content-responses">
                     {{#studentsresponse}}
-                        <div class="response {{responseclass}}" data-toggle="tooltip" data-placement="top" title="{{responsetext}}" data-userid="{{userid}}">
+                        <div class="response {{responseclass}}" data-bs-toggle="tooltip" data-bs-placement="top" title="{{responsetext}}" data-userid="{{userid}}">
                             <div class="content-color"></div>
                         </div>
                     {{/studentsresponse}}

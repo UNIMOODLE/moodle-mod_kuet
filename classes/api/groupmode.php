@@ -43,6 +43,7 @@ use mod_kuet\kuet;
 use mod_kuet\models\sessions;
 use mod_kuet\persistents\kuet_sessions;
 use moodle_exception;
+use moodle_url;
 use stdClass;
 defined('MOODLE_INTERNAL') || die();
 global $CFG;
@@ -80,6 +81,10 @@ class groupmode {
                 }
             } else {
                 $image = $cachedata;
+            }
+            if ($image !== '') {
+                // Cached pattern paths are relative to Moodle, which may be installed in a subdirectory.
+                $image = (new moodle_url($image))->out(false);
             }
         }
         return $image;

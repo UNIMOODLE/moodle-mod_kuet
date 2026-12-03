@@ -70,7 +70,8 @@
         <div class="col-4 col-lg-4 container">
             <div class="question-info">
                 <h6 class="titlecontainer bg-primary">
-                    {{#str}}student_number, mod_kuet{{/str}}: {{numusers}}
+                    {{#groupmode}}{{#str}}group_number, mod_kuet{{/str}}: {{numgroups}}{{/groupmode}}
+                    {{^groupmode}}{{#str}}student_number, mod_kuet{{/str}}: {{numusers}}{{/groupmode}}
                 </h6>
                 <div class="question-info-data" data-region="question-info-data">
                     <div class="question-data-body">
@@ -163,7 +164,7 @@
                 <div class="ranking-users" data-region="ranking-users">
                     <div class="ranking-users-body d-table list-group" data-region="ranking_users">
                         <div class="d-table-row ranking-users-thead">
-                            <div class="d-table-cell">{{#str}}participant, mod_kuet{{/str}}</div>
+                            <div class="d-table-cell">{{#groupmode}}{{#str}}groups, mod_kuet{{/str}}{{/groupmode}}{{^groupmode}}{{#str}}participant, mod_kuet{{/str}}{{/groupmode}}</div>
                             <div class="d-table-cell text-center">{{#str}}status, mod_kuet{{/str}}</div>
                             <div class="d-table-cell text-center">{{#str}}score, mod_kuet{{/str}}</div>
                             <div class="d-table-cell text-center">{{#str}}score_moment, mod_kuet{{/str}}</div>
@@ -193,7 +194,7 @@
                                 <div class="d-table-cell text-center">{{time}}</div>
                                 <div class="d-table-cell text-center actions">
                                     <span class="d-flex align-items-cente justify-content-center">
-                                        <div class="mr-2" title="{{#str}}viewquestion_user, mod_kuet{{/str}}" data-action="seeanswer" data-userid="{{id}}" data-sessionid="{{sessionid}}" data-questionnid="{{questionnid}}" data-cmid="{{cmid}}">
+                                        <div class="me-2" title="{{#str}}viewquestion_user, mod_kuet{{/str}}" data-action="seeanswer" data-userid="{{id}}" data-sessionid="{{sessionid}}" data-questionnid="{{questionnid}}" data-cmid="{{cmid}}">
                                             {{#pix}}i/preview, mod_kuet{{/pix}}
                                         </div>
                                         <a href="{{viewreporturl}}" title="{{#str}}viewreport_user, mod_kuet{{/str}}">
@@ -228,7 +229,7 @@
                                 <div class="d-table-cell text-center">{{time}}</div>
                                 <div class="d-table-cell text-center actions">
                                     <span class="d-flex align-items-cente justify-content-center">
-                                        <div class="mr-2" title="{{#str}}viewquestion_user, mod_kuet{{/str}}" data-action="seeanswer" data-userid="{{participantid}}" data-sessionid="{{sessionid}}" data-questionnid="{{questionnid}}" data-cmid="{{cmid}}">
+                                        <div class="me-2" title="{{#str}}viewquestion_user, mod_kuet{{/str}}" data-action="seeanswer" data-userid="{{participantid}}" data-sessionid="{{sessionid}}" data-questionnid="{{questionnid}}" data-cmid="{{cmid}}">
                                             {{#pix}}i/preview, mod_kuet{{/pix}}
                                         </div>
                                         <a href="{{viewreporturl}}" title="{{#str}}viewreport_user, mod_kuet{{/str}}">
