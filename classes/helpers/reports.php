@@ -206,7 +206,7 @@ class reports {
     ): stdClass {
         global $DB;
         $kuet = new kuet($kuetid);
-        $users = enrol_get_course_users($kuet->get('course'), true);
+        $users = array_column(enrol_get_course_users($kuet->get('course'), true), null, 'id');
         $cmcontext = context_module::instance($cmid);
         foreach ($users as $key => $user) {
             if (has_capability('mod/kuet:startsession', $cmcontext, $user)) {
@@ -619,7 +619,7 @@ class reports {
 
         [$course, $cm] = get_course_and_cm_from_cmid($cmid);
         $cmcontext = context_module::instance($cmid);
-        $users = enrol_get_course_users($course->id, true);
+        $users = array_column(enrol_get_course_users($course->id, true), null, 'id');
         foreach ($users as $key => $user) {
             if (has_capability('mod/kuet:startsession', $cmcontext, $user)) {
                 unset($users[$key]);

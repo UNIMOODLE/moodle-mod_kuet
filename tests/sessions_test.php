@@ -231,6 +231,48 @@ final class sessions_test extends \advanced_testcase {
     }
 
     /**
+     * Multiple active enrolments must not duplicate a participant in results or reports.
+     */
+    public function test_rankings_and_reports_count_multiple_enrolments_once(): void {
+        global $DB;
+
+        $this->resetAfterTest(true);
+        $generator = self::getDataGenerator();
+        $course = $generator->create_course();
+        $kuet = $generator->create_module('kuet', ['course' => $course->id]);
+        $first = $generator->create_and_enrol($course);
+        $generator->create_and_enrol($course);
+        $plugin = enrol_get_plugin('self');
+        $instanceid = $plugin->add_instance($course);
+        $instance = $DB->get_record('enrol', ['id' => $instanceid], '*', MUST_EXIST);
+        $plugin->enrol_user($instance, $first->id);
+        self::setAdminUser();
+        $this->sessionmock['kuetid'] = $kuet->id;
+        $kuetgenerator = $generator->get_plugin_generator('mod_kuet');
+        $sid = $kuetgenerator->create_session($kuet, (object) $this->sessionmock);
+        $questiongenerator = $generator->get_plugin_generator('core_question');
+        $category = $questiongenerator->create_question_category();
+        $question = $questiongenerator->create_question(questions::TRUE_FALSE, null, ['category' => $category->id]);
+        $kuetgenerator->add_questions_to_session([
+            ['questionid' => $question->id, 'sessionid' => $sid, 'kuetid' => $kuet->id, 'qtype' => questions::TRUE_FALSE],
+        ]);
+        $kid = \mod_kuet\persistents\kuet_questions::get_record([
+            'questionid' => $question->id, 'sessionid' => $sid, 'kuetid' => $kuet->id,
+        ])->get('id');
+        $results = sessions::get_session_results($sid, $kuet->cmid);
+        $this->assertCount(2, $results);
+        $this->assertCount(1, array_filter($results, static fn($result) => (int) $result->userid === (int) $first->id));
+        $this->assertCount(2, sessions::get_provisional_ranking($sid, $kuet->cmid, $kid));
+        $this->assertCount(2, sessions::get_final_ranking($sid, $kuet->cmid));
+        $report = \mod_kuet\helpers\reports::get_session_report($kuet->id, $kuet->cmid, $sid);
+        $this->assertCount(2, $report->rankingusers);
+        $this->assertSame(2, $report->sessionquestions[0]->noresponse);
+        $questionreport = \mod_kuet\helpers\reports::get_question_report($kuet->cmid, $sid, $kid);
+        $this->assertSame(2, $questionreport->numusers);
+        $this->assertCount(2, $questionreport->questionranking);
+    }
+
+    /**
      * Anonymous rankings reveal only the current participant's identity.
      */
     public function test_anonymous_individual_rankings_show_only_the_current_user(): void {
