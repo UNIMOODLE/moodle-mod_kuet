@@ -122,6 +122,23 @@ class kuet {
     }
 
     /**
+     * Update the schedule of one programmed session.
+     *
+     * @param int $sessionid Session ID.
+     * @param int $startdate New start timestamp.
+     * @param int $enddate New end timestamp.
+     * @return bool Whether the session was updated.
+     * @throws coding_exception
+     * @throws invalid_persistent_exception
+     */
+    public function update_session_schedule(int $sessionid, int $startdate, int $enddate): bool {
+        if (is_null($this->sessions)) {
+            $this->set_sessions();
+        }
+        return $this->sessions->update_schedule($sessionid, $startdate, $enddate);
+    }
+
+    /**
      * Get kuet completed sessions
      *
      * @return array
