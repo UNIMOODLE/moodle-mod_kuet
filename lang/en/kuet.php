@@ -140,6 +140,7 @@ $string['gradehighest'] = 'Session with highest grade';
 $string['grademethod'] = 'Grade method';
 $string['grademethod_help'] = 'Choose the way to grade this module. Grade will appear on Moodle\'s gradebook';
 $string['gradesheader'] = 'Question grading';
+$string['group_number'] = 'No. of teams';
 $string['groupdisconnected'] = 'Group {$a} has been disconnected';
 $string['groupingremoved'] = 'This activity grouping has been removed or it has no members. You can not continue with this session.';
 $string['groupings'] = 'Groupings';

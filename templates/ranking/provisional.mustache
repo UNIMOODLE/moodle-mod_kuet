@@ -55,7 +55,7 @@
                 <div class="ranking-users-body d-table list-group" data-region="ranking_users">
                     <div class="d-table-row ranking-users-thead">
                         <div class="d-table-cell"></div>
-                        <div class="d-table-cell text-center">{{#str}}name, moodle{{/str}}</div>
+                        <div class="d-table-cell text-center">{{#groupmode}}{{#str}}groups, mod_kuet{{/str}}{{/groupmode}}{{^groupmode}}{{#str}}name, moodle{{/str}}{{/groupmode}}</div>
                         <div class="d-table-cell text-center">{{#str}}score_obtained, mod_kuet{{/str}}</div>
                         <div class="d-table-cell text-center">{{#str}}total_score, mod_kuet{{/str}}</div>
                     </div>
