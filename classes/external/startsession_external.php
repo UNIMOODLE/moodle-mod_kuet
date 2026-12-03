@@ -99,6 +99,7 @@ class startsession_external extends external_api {
             $session = new kuet_sessions($sessionid);
             if (kuet_sessions::get_active_session_id($session->get('kuetid')) === 0) {
                 if ($session->is_group_mode()) {
+                    groupmode::require_valid_grouping($session->get('groupings'));
                     groupmode::check_all_users_in_groups($cmid, $session->get('groupings'));
                 }
                 kuet_sessions::mark_session_started($sessionid);

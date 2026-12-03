@@ -38,6 +38,7 @@ use coding_exception;
 use core\invalid_persistent_exception;
 use core\task\scheduled_task;
 use lang_string;
+use mod_kuet\api\groupmode;
 use mod_kuet\models\sessions;
 use mod_kuet\persistents\kuet;
 use mod_kuet\persistents\kuet_sessions;
@@ -99,6 +100,13 @@ class active_session_management extends scheduled_task {
                         $session->get('enddate') > $date &&
                         $session->get('status') === sessions::SESSION_ACTIVE
                     ) {
+                        if ($session->is_group_mode()) {
+                            $error = groupmode::get_grouping_validation_error($session->get('groupings'));
+                            if ($error !== '') {
+                                mtrace(get_string('session_grouping_invalid', 'mod_kuet', $error));
+                                continue;
+                            }
+                        }
                         // We start the session if it is in session.
                         (new kuet_sessions($session->get('id')))->set('status', sessions::SESSION_STARTED)->update();
                         $activated = true;

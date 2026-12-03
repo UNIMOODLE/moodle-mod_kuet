@@ -597,6 +597,7 @@ class sessions {
         $data->cmid = required_param('cmid', PARAM_INT);
         $data->kuetid = $this->kuet->id;
         $data->config = self::get_session_config($data->sid, $data->cmid);
+        $data->invalidgrouping = !empty(array_filter($data->config, static fn($item) => !empty($item['grouperror'])));
         $allquestions = (new questions($data->kuetid, $data->cmid, $data->sid))->get_list();
         $questiondata = [];
         foreach ($allquestions as $question) {
@@ -642,12 +643,16 @@ class sessions {
         ];
 
         if ($sessiondata->is_group_mode()) {
-            groupmode::check_all_users_in_groups($cmid, $sessiondata->get('groupings'));
+            $grouperror = groupmode::get_grouping_validation_error($sessiondata->get('groupings'));
+            if (!$grouperror) {
+                groupmode::check_all_users_in_groups($cmid, $sessiondata->get('groupings'));
+            }
             $names = groupmode::get_grouping_groups_name($sessiondata->get('groupings'));
             $data[] = [
                 'iconconfig' => 'groups',
                 'configname' => get_string('groupmode', 'mod_kuet'),
                 'configvalue' => implode(',', $names),
+                'grouperror' => $grouperror,
             ];
         }
 
