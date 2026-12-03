@@ -178,7 +178,6 @@ function Sockets(region, socketurl, port, sessionmode, groupmode) {
         }
     }
     this.measuringSpeed();
-    this.disableDevTools();
     this.initSockets();
     this.cleanMessages();
     this.initListeners();
@@ -188,21 +187,6 @@ Sockets.prototype.cleanMessages = function() {
     setInterval(function() {
         messageBox.find(':first-child').remove();
     }, 10000);
-};
-
-Sockets.prototype.disableDevTools = function(){
-    document.addEventListener('contextmenu', (e) => e.preventDefault());
-    document.onkeydown = (e) => {
-        return !(event.keyCode === 123 ||
-            this.ctrlShiftKey(e, 'I') ||
-            this.ctrlShiftKey(e, 'J') ||
-            this.ctrlShiftKey(e, 'C') ||
-            (e.ctrlKey && e.keyCode === 'U'.charCodeAt(0)));
-    };
-};
-
-Sockets.prototype.ctrlShiftKey = function(e, keyCode) {
-    return e.ctrlKey && e.shiftKey && e.keyCode === keyCode.charCodeAt(0);
 };
 
 Sockets.prototype.measuringSpeed = function() {

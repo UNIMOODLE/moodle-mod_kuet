@@ -315,6 +315,173 @@ final class sessions_test extends \advanced_testcase {
     }
 
     /**
+     * Anonymous rankings reveal only the current participant's identity.
+     */
+    public function test_anonymous_individual_rankings_show_only_the_current_user(): void {
+        global $PAGE;
+
+        $this->resetAfterTest(true);
+        $course = self::getDataGenerator()->create_course();
+        $kuet = self::getDataGenerator()->create_module('kuet', ['course' => $course->id]);
+        $teacher = self::getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $first = self::getDataGenerator()->create_and_enrol($course, 'student', ['picture' => 1]);
+        $second = self::getDataGenerator()->create_and_enrol($course, 'student', ['picture' => 1]);
+        $this->sessionmock['kuetid'] = $kuet->id;
+        $this->sessionmock['anonymousanswer'] = 1;
+        $generator = self::getDataGenerator()->get_plugin_generator('mod_kuet');
+        $sid = $generator->create_session($kuet, (object) $this->sessionmock);
+
+        foreach ([$first, $second, $teacher] as $viewer) {
+            self::setUser($viewer);
+            $generic = $PAGE->get_renderer('core')->image_url('u/f1')->out(false);
+            foreach (
+                [sessions::get_provisional_ranking($sid, $kuet->cmid, 0),
+                    sessions::get_final_ranking($sid, $kuet->cmid)] as $ranking
+            ) {
+                $this->assertCount(2, $ranking);
+                $names = array_column($ranking, 'userfullname');
+                $this->assertSame($viewer->id === $teacher->id ? 2 : 1, count(array_filter(
+                    $names,
+                    static fn($name) => $name === '**********'
+                )));
+                foreach ($ranking as $entry) {
+                    if ($entry->userfullname === '**********') {
+                        $this->assertSame($generic, $entry->userimageurl);
+                    } else {
+                        $this->assertSame($viewer->firstname . ' ' . $viewer->lastname, $entry->userfullname);
+                        $this->assertNotSame($generic, $entry->userimageurl);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Each participant sees their own group, including in the podium payload.
+     */
+    public function test_anonymous_group_rankings_show_the_current_group(): void {
+        global $PAGE;
+
+        $this->resetAfterTest(true);
+        $generator = self::getDataGenerator();
+        $course = $generator->create_course();
+        $kuet = $generator->create_module('kuet', ['course' => $course->id]);
+        $teacher = $generator->create_and_enrol($course, 'editingteacher');
+        $first = $generator->create_and_enrol($course, 'student', ['picture' => 1]);
+        $teammate = $generator->create_and_enrol($course, 'student', ['picture' => 1]);
+        $second = $generator->create_and_enrol($course, 'student', ['picture' => 1]);
+        $grouping = $generator->create_grouping(['courseid' => $course->id]);
+        $group1 = $generator->create_group(['courseid' => $course->id]);
+        $group2 = $generator->create_group(['courseid' => $course->id]);
+        foreach ([$group1, $group2] as $group) {
+            $generator->create_grouping_group(['groupingid' => $grouping->id, 'groupid' => $group->id]);
+        }
+        foreach ([$first, $teammate, $teacher] as $member) {
+            $generator->create_group_member(['groupid' => $group1->id, 'userid' => $member->id]);
+        }
+        $generator->create_group_member(['groupid' => $group2->id, 'userid' => $second->id]);
+        $this->sessionmock['kuetid'] = $kuet->id;
+        $this->sessionmock['anonymousanswer'] = 1;
+        $this->sessionmock['groupings'] = $grouping->id;
+        $sid = $generator->get_plugin_generator('mod_kuet')->create_session($kuet, (object) $this->sessionmock);
+        // Existing installations may already have the old root-relative paths cached.
+        $cache = \cache::make('mod_kuet', 'groupimages');
+        $cache->set('groupid_' . $group1->id . '_sid_' . $sid, '/mod/kuet/pix/pattern_01.png');
+
+        foreach ([$first, $teammate, $second, $teacher] as $viewer) {
+            self::setUser($viewer);
+            $generic = $PAGE->get_renderer('core')->image_url('u/f1')->out(false);
+            $provisional = \mod_kuet\external\getprovisionalranking_external::getprovisionalranking($sid, $kuet->cmid, 0);
+            $this->assertTrue($provisional['groupmode']);
+            $final = \mod_kuet\external\getfinalranking_external::getfinalranking($sid, $kuet->cmid);
+            $finalnames = [$final['firstuserfullname'], $final['seconduserfullname']];
+            $finalimages = [$final['firstuserimageurl'], $final['seconduserimageurl']];
+            $provisionalnames = array_column($provisional['provisionalranking'], 'userfullname');
+            $provisionalimages = array_column($provisional['provisionalranking'], 'userimageurl');
+            foreach ([[$provisionalnames, $provisionalimages], [$finalnames, $finalimages]] as [$names, $images]) {
+                $this->assertSame($viewer->id === $teacher->id ? 2 : 1, count(array_keys($names, '**********', true)));
+                $this->assertSame($generic, $images[array_search('**********', $names, true)]);
+                if ($viewer->id !== $teacher->id) {
+                    $own = array_search($viewer->id === $second->id ? $group2->name : $group1->name, $names, true);
+                    $this->assertNotFalse($own);
+                    $pattern = $viewer->id === $second->id ? 'pattern_02.png' : 'pattern_01.png';
+                    $this->assertSame((new \moodle_url('/mod/kuet/pix/' . $pattern))->out(false), $images[$own]);
+                }
+            }
+        }
+    }
+
+    /**
+     * The waiting room receives private identity separately from the anonymised socket identity.
+     */
+    public function test_anonymous_waiting_room_exports_own_identity(): void {
+        global $PAGE;
+
+        $this->resetAfterTest(true);
+        $generator = self::getDataGenerator();
+        $course = $generator->create_course();
+        $kuet = $generator->create_module('kuet', ['course' => $course->id]);
+        $student = $generator->create_and_enrol($course, 'student', ['picture' => 1]);
+        $grouping = $generator->create_grouping(['courseid' => $course->id]);
+        $group = $generator->create_group(['courseid' => $course->id]);
+        $generator->create_grouping_group(['groupingid' => $grouping->id, 'groupid' => $group->id]);
+        $generator->create_group_member(['groupid' => $group->id, 'userid' => $student->id]);
+        $this->sessionmock['kuetid'] = $kuet->id;
+        $this->sessionmock['anonymousanswer'] = 1;
+        $this->sessionmock['status'] = sessions::SESSION_STARTED;
+        $kuetgenerator = $generator->get_plugin_generator('mod_kuet');
+        $individualsid = $kuetgenerator->create_session($kuet, (object) $this->sessionmock);
+        $this->sessionmock['groupings'] = $grouping->id;
+        $groupsid = $kuetgenerator->create_session($kuet, (object) $this->sessionmock);
+        self::setUser($student);
+        $PAGE->set_url('/mod/kuet/session.php');
+        $PAGE->set_context(\context_module::instance($kuet->cmid));
+        $previousget = $_GET;
+        try {
+            $_GET['cmid'] = $kuet->cmid;
+            $_GET['sid'] = $individualsid;
+            $view = new \mod_kuet\output\views\student_session_view();
+            $individual = $view->export_for_template($PAGE->get_renderer('core'));
+            $this->assertSame('**********', $individual->userfullname);
+            $this->assertEmpty($individual->userimage ?? '');
+            $this->assertSame(fullname($student), $individual->ownname);
+            $picture = new \user_picture($student);
+            $picture->size = 1;
+            $this->assertSame($picture->get_url($PAGE)->out(false), $individual->ownimage);
+
+            $_GET['sid'] = $groupsid;
+            $groupdata = $view->export_for_template($PAGE->get_renderer('core'));
+            $this->assertSame('**********', $groupdata->groupname);
+            $this->assertEmpty($groupdata->groupimage ?? '');
+            $this->assertSame($group->name, $groupdata->ownname);
+            $this->assertSame(\mod_kuet\api\groupmode::get_group_image($group, $groupsid), $groupdata->ownimage);
+        } finally {
+            $_GET = $previousget;
+        }
+    }
+
+    /**
+     * Ranking, race and question report labels follow the session's grouping mode.
+     */
+    public function test_group_mode_result_labels(): void {
+        global $PAGE;
+
+        $this->resetAfterTest(true);
+        self::setAdminUser();
+        $output = $PAGE->get_renderer('core');
+        $teams = get_string('groups', 'mod_kuet');
+        $students = get_string('students', 'mod_kuet');
+        foreach (['mod_kuet/session/raceresults', 'mod_kuet/ranking/provisional'] as $template) {
+            $html = $output->render_from_template($template, ['groupmode' => true]);
+            $this->assertStringContainsString($teams, $html);
+        }
+        $html = $output->render_from_template('mod_kuet/session/raceresults', ['groupmode' => false]);
+        $this->assertStringContainsString($students, $html);
+        $html = $output->render_from_template('mod_kuet/reports/question', ['groupmode' => true, 'numgroups' => 3]);
+        $this->assertStringContainsString(get_string('group_number', 'mod_kuet') . ': 3', $html);
+    }
+
+    /**
      * A participant who scored zero is shown a zero, not an empty box.
      *
      * Regression for KUET-036: the points of the podium and of the rest of the final
