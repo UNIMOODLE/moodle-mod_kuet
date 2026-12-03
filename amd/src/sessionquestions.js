@@ -105,12 +105,19 @@ SessionQuestions.prototype.initPanel = function() {
         e.stopPropagation();
     });
     jQuery(REGION.QUESTIONLIST + ' > ' + ACTION.QUESTION).on(SortableList.EVENTS.DROP, this.reorderQuestions.bind(this));
-    jQuery(ACTION.ENDCREATESESSION).on('click', this.activeSession.bind(this)).removeClass('disabled');
+    const endButton = jQuery(ACTION.ENDCREATESESSION);
+    endButton.on('click', this.activeSession.bind(this));
+    if (endButton.attr('data-invalid-grouping') !== '1') {
+        endButton.removeClass('disabled');
+    }
 };
 
 SessionQuestions.prototype.activeSession = function(e) {
     e.preventDefault();
     e.stopPropagation();
+    if (jQuery(e.currentTarget).attr('data-invalid-grouping') === '1') {
+        return;
+    }
     let request = {
         methodname: SERVICES.ACTIVESESSION,
         args: {
