@@ -34,10 +34,10 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version = 2026120300;
+$plugin->version = 2026120305;
 $plugin->requires = 2025041400; // Moodle 5.0+.
 $plugin->supported = [500, 503]; // Moodle 5.0 to 5.3.
 $plugin->component = 'mod_kuet';
 $plugin->cron = 0;
 $plugin->maturity = MATURITY_STABLE;
-$plugin->release = 'v1.0.2-MOODLE_503';
+$plugin->release = 'v1.0.3-MOODLE_503';
