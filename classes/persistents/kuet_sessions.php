@@ -83,6 +83,10 @@ class kuet_sessions extends persistent {
                 'type' => PARAM_INT,
                 'default' => sessions::GM_DISABLED,
             ],
+            'podiumfirst100' => [
+                'type' => PARAM_INT,
+                'default' => 1,
+            ],
             'mandatoryattendance' => [
                 'type' => PARAM_INT,
                 'default' => 1,

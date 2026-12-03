@@ -185,6 +185,7 @@ class restore_kuet_activity_structure_step extends restore_questions_activity_st
         $data = (object)$data;
         $oldid = $data->id;
         $data->kuetid = $this->get_new_parentid('kuet');
+        $data->podiumfirst100 = $data->podiumfirst100 ?? 0;
         $data->timecreated = $this->apply_date_offset($data->timecreated);
         $data->timemodified = $this->apply_date_offset($data->timemodified);
         $data->groupings = $this->get_mappingid('groupings', $data->groupings);

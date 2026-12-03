@@ -49,6 +49,8 @@ use moodle_exception;
  * Grade class
  */
 class grade {
+    /** @var array<int, float> Winner scores cached only while recalculating a session. */
+    private static array $podiumwinnercache = [];
     /**
      * @var int no grade
      */
@@ -203,7 +205,13 @@ class grade {
                 continue;
             }
             self::write_manual_mark($memberresponse, $mark, $comment);
-            self::recalculate_mod_mark_by_userid((int) $memberid, $kuetid);
+        }
+        if (self::uses_podium_winner($session)) {
+            self::recalculate_session_participants((int) $session->get('id'), $kuetid);
+        } else {
+            foreach ($memberids as $memberid) {
+                self::recalculate_mod_mark_by_userid((int) $memberid, $kuetid);
+            }
         }
     }
 
@@ -279,7 +287,7 @@ class grade {
             }
             $qtime = kuet_questions::get_question_time($response->get('kid'), $response->get('session'));
             $useranswer = base64_decode($response->get('response'));
-            $percent = 1;
+            $percent = 100;
             if ($qtime && !empty($useranswer)) {
                 $useranswer = json_decode($useranswer);
                 $timeleft = $useranswer->timeleft; // Time answering question.
@@ -311,7 +319,7 @@ class grade {
             }
             $qtime = kuet_questions::get_question_time($response->get('kid'), $response->get('session'));
             $useranswer = base64_decode($response->get('response'));
-            $percent = 1;
+            $percent = 100;
             if ($qtime && !empty($useranswer)) {
                 $useranswer = json_decode($useranswer);
                 $timeleft = $useranswer->timeleft;
@@ -409,10 +417,91 @@ class grade {
             [sessions::PODIUM_MANUAL, sessions::PODIUM_PROGRAMMED],
             true
         );
-        $maxscore = $maxmark * ($ispodium ? self::PODIUM_SCORE_SCALE : 1);
+        $maxscore = self::uses_podium_winner($session)
+            ? (self::$podiumwinnercache[$sessionid] ?? self::get_podium_winner_score($session, $kuet))
+            : $maxmark * ($ispodium ? self::PODIUM_SCORE_SCALE : 1);
+
+        if ($maxscore <= 0.0) {
+            return 0.0;
+        }
 
         $rawscore = self::get_session_grade($userid, $sessionid, $kuetid);
         return ($rawscore / $maxscore) * $sessiongrademax;
+    }
+
+    /** Whether grades are normalised to the leading podium score (issue #91).
+     *
+     * @param kuet_sessions $session
+     * @return bool
+     */
+    public static function uses_podium_winner(kuet_sessions $session): bool {
+        return (int) $session->get('podiumfirst100') === 1 && in_array(
+            $session->get('sessionmode'),
+            [sessions::PODIUM_MANUAL, sessions::PODIUM_PROGRAMMED],
+            true
+        );
+    }
+
+    /** Return the highest unrounded score among the entries shown in the final ranking.
+     *
+     * @param kuet_sessions $session
+     * @param kuet $kuet
+     * @return float
+     */
+    private static function get_podium_winner_score(kuet_sessions $session, kuet $kuet): float {
+        $userids = [];
+        if ($session->is_group_mode()) {
+            foreach (groupmode::get_grouping_groups((int) $session->get('groupings')) as $group) {
+                $members = groups_get_members($group->id, 'u.id');
+                $member = reset($members);
+                if ($member) {
+                    $userids[] = (int) $member->id;
+                }
+            }
+        } else {
+            $cm = get_coursemodule_from_instance('kuet', $kuet->get('id'), $kuet->get('course'), false, MUST_EXIST);
+            $cminfo = get_fast_modinfo($kuet->get('course'))->get_cm($cm->id);
+            $context = \context_module::instance($cm->id);
+            foreach (enrol_get_course_users($kuet->get('course'), true) as $user) {
+                if (
+                    !has_capability('mod/kuet:startsession', $context, $user) &&
+                        \core_availability\info_module::is_user_visible($cminfo, $user->id, false)
+                ) {
+                    $userids[] = (int) $user->id;
+                }
+            }
+        }
+        $highest = 0.0;
+        foreach ($userids as $userid) {
+            $highest = max($highest, self::get_session_grade($userid, $session->get('id'), $kuet->get('id')));
+        }
+        return $highest;
+    }
+
+    /** Refresh all stored grades when a podium winner's score can have changed.
+     *
+     * @param int $sessionid
+     * @param int $kuetid
+     * @return void
+     */
+    public static function recalculate_session_participants(int $sessionid, int $kuetid): void {
+        $grades = kuet_sessions_grades::get_records(['session' => $sessionid, 'kuet' => $kuetid]);
+        $userids = [];
+        foreach ($grades as $sessiongrade) {
+            $userids[(int) $sessiongrade->get('userid')] = true;
+        }
+        $session = new kuet_sessions($sessionid);
+        if (self::uses_podium_winner($session)) {
+            $kuet = new kuet($kuetid);
+            self::$podiumwinnercache[$sessionid] = self::get_podium_winner_score($session, $kuet);
+        }
+        try {
+            foreach (array_keys($userids) as $userid) {
+                self::recalculate_mod_mark_by_userid($userid, $kuetid);
+            }
+        } finally {
+            unset(self::$podiumwinnercache[$sessionid]);
+        }
     }
 
     /**
