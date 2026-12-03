@@ -73,6 +73,7 @@ class backup_kuet_activity_structure_step extends backup_questions_activity_stru
             'anonymousanswer',
             'sessionmode',
             'sgrade',
+            'podiumfirst100',
             'mandatoryattendance',
             'countdown',
             'showgraderanking',

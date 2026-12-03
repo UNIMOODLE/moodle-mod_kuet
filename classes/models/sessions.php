@@ -320,6 +320,7 @@ class sessions {
             'anonymousanswer' => $session->get('anonymousanswer'),
             'sessionmode' => $session->get('sessionmode'),
             'sgrade' => $session->get('sgrade'),
+            'podiumfirst100' => $session->get('podiumfirst100'),
             'mandatoryattendance' => $session->get('mandatoryattendance'),
             'countdown' => $session->get('countdown'),
             'showgraderanking' => $session->get('showgraderanking'),
@@ -756,7 +757,10 @@ class sessions {
         $data[] = [
             'iconconfig' => 'grademethod',
             'configname' => get_string('sgrade', 'mod_kuet'),
-            'configvalue' => $isgradable ? get_string('yes') : get_string('no'),
+            'configvalue' => $isgradable
+                ? get_string('yes') . (grade::uses_podium_winner($sessiondata)
+                    ? ' (' . get_string('podium100label', 'mod_kuet') . ')' : '')
+                : get_string('no'),
         ];
         if ($isgradable) {
             $data[] = [
@@ -1040,6 +1044,13 @@ class sessions {
         if (!isset($data->sgrade)) {
             $data->sgrade = 0;
         }
+        if (!isset($data->podiumfirst100)) {
+            // An unchecked form checkbox is absent; callers creating a session
+            // without this form instead receive the default for new sessions.
+            $data->podiumfirst100 = isset($data->podiumfirst100present) ? 0 :
+                ($id ? (new kuet_sessions($id))->get('podiumfirst100') : 1);
+        }
+        unset($data->podiumfirst100present);
         // Unchecked attendance checkbox is absent: store 0 (non-mandatory). The
         // checkbox is only rendered when grading is on, so an absent value here
         // means the teacher unchecked it.
@@ -1073,7 +1084,13 @@ class sessions {
         }
         $session = new kuet_sessions($id, $data);
         if ($update) {
+            $previous = new kuet_sessions($id);
+            $gradechanged = $previous->get('podiumfirst100') !== $session->get('podiumfirst100') ||
+                $previous->get('sessionmode') !== $session->get('sessionmode');
             $session->update();
+            if ($gradechanged) {
+                \mod_kuet\api\grade::recalculate_session_participants($id, (int) $session->get('kuetid'));
+            }
         } else {
             $persistent = $session->create();
             $id = $persistent->get('id');

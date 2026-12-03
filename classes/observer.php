@@ -77,6 +77,7 @@ class observer {
             return;
         }
         $grouping = is_null($session->get('groupings')) ? 0 : (int) $session->get('groupings');
+        $relativepodium = grade::uses_podium_winner($session);
         $participants = self::get_course_students($data, $grouping);
         foreach ($participants as $participant) {
             if (is_null($participant->{'id'})) {
@@ -100,7 +101,8 @@ class observer {
                 continue;
             }
             // Get session grade normalised to the activity's per-session max (KUETEDUCAM-67).
-            $sessiongrade = grade::get_normalized_session_grade($participant->{'id'}, $data['objectid'], $kuet->get('id'));
+            $sessiongrade = $relativepodium ? 0.0 :
+                grade::get_normalized_session_grade($participant->{'id'}, $data['objectid'], $kuet->get('id'));
              // Save grade on db.
             $jgrade = kuet_sessions_grades::get_record($params);
             if (!$jgrade) {
@@ -111,7 +113,12 @@ class observer {
                 $jgrade->set('grade', $sessiongrade);
                 $jgrade->update();
             }
-            grade::recalculate_mod_mark_by_userid($participant->{'id'}, $kuet->get('id'));
+            if (!$relativepodium) {
+                grade::recalculate_mod_mark_by_userid($participant->{'id'}, $kuet->get('id'));
+            }
+        }
+        if ($relativepodium) {
+            grade::recalculate_session_participants((int) $data['objectid'], (int) $kuet->get('id'));
         }
     }
 
