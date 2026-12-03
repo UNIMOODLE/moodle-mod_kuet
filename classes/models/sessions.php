@@ -777,7 +777,7 @@ class sessions {
     public static function get_session_results(int $sid, int $cmid): array {
         global $PAGE;
         [$course, $cm] = get_course_and_cm_from_cmid($cmid);
-        $users = enrol_get_course_users($course->id, true);
+        $users = array_column(enrol_get_course_users($course->id, true), null, 'id');
         $session = kuet_sessions::get_record(['id' => $sid]);
         $questions = (new questions($session->get('kuetid'), $cmid, $sid))->get_list();
         $students = [];
@@ -1131,7 +1131,7 @@ class sessions {
     ): array {
         global $PAGE, $USER;
         [$course, $cm] = get_course_and_cm_from_cmid($cmid);
-        $users = enrol_get_course_users($course->id, true);
+        $users = array_column(enrol_get_course_users($course->id, true), null, 'id');
         $students = [];
         $sid = $session->get('id');
         foreach ($users as $user) {
@@ -1307,7 +1307,7 @@ class sessions {
         context_module $context
     ): array {
         global $PAGE, $USER;
-        $users = enrol_get_course_users($courseid, true);
+        $users = array_column(enrol_get_course_users($courseid, true), null, 'id');
         $students = [];
         foreach ($users as $user) {
             if (
