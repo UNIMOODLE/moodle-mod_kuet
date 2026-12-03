@@ -33,6 +33,7 @@
  */
 
 namespace mod_kuet\output\views;
+
 use coding_exception;
 use mod_kuet\models\teacher;
 use moodle_exception;

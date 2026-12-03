@@ -48,8 +48,6 @@ use mod_kuet\api\groupmode;
 use mod_kuet\persistents\kuet_sessions;
 use moodle_exception;
 
-
-
 /**
  * Start session class
  */

@@ -25,9 +25,7 @@
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-
 namespace mod_kuet;
-
 
 use mod_kuet\external\getsession_external;
 use mod_kuet\models\sessions;

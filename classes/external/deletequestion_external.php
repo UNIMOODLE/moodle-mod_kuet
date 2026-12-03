@@ -43,8 +43,6 @@ use invalid_parameter_exception;
 use mod_kuet\persistents\kuet_questions;
 use moodle_exception;
 
-
-
 /**
  * Delete question class
  */

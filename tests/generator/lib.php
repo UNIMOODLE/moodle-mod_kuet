@@ -44,7 +44,7 @@ class mod_kuet_generator extends testing_module_generator {
      * @return stdClass
      * @throws coding_exception
      */
-    public function create_instance($record = null, array $options = null) {
+    public function create_instance($record = null, ?array $options = null) {
         $record = (array)$record;
         $record['showdescription'] = 1;
         $record['grademethod'] = 0;

@@ -33,6 +33,7 @@
  */
 
 namespace mod_kuet;
+
 use cm_info;
 use coding_exception;
 use context_course;

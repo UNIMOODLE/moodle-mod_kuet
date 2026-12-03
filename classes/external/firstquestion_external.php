@@ -53,8 +53,6 @@ use mod_kuet\persistents\kuet_sessions;
 use moodle_exception;
 use ReflectionException;
 
-
-
 /**
  * First question class
  */

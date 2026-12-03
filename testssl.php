@@ -31,7 +31,9 @@
  * @author     3IPUNT <contacte@tresipunt.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 use mod_kuet\output\views\test_report;
+
 require_once('../../config.php');
 require_once('lib.php');
 global $OUTPUT, $PAGE, $CFG;

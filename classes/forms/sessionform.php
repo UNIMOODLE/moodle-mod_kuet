@@ -41,6 +41,7 @@ use mod_kuet\api\groupmode;
 use mod_kuet\models\sessions;
 use mod_kuet\persistents\kuet_sessions;
 use moodleform;
+
 defined('MOODLE_INTERNAL') || die();
 global $CFG;
 require_once($CFG->libdir . '/formslib.php');
@@ -114,10 +115,11 @@ class sessionform extends moodleform {
             $mform->addElement('hidden', 'podiumfirst100present', 1);
             $mform->setType('podiumfirst100present', PARAM_INT);
             $mform->hideIf('podiumfirst100', 'sgrade', 'notchecked');
-            foreach (
-                [sessions::INACTIVE_MANUAL, sessions::INACTIVE_PROGRAMMED, sessions::RACE_MANUAL,
-                    sessions::RACE_PROGRAMMED] as $mode
-            ) {
+            $nonpodium = [
+                sessions::INACTIVE_MANUAL, sessions::INACTIVE_PROGRAMMED,
+                sessions::RACE_MANUAL, sessions::RACE_PROGRAMMED,
+            ];
+            foreach ($nonpodium as $mode) {
                 $mform->hideIf('podiumfirst100', 'sessionmode', 'eq', $mode);
             }
 

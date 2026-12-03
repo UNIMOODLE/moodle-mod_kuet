@@ -45,8 +45,6 @@ use invalid_parameter_exception;
 use mod_kuet\models\sessions;
 use moodle_exception;
 
-
-
 /**
  * Select questions from category API class
  */

@@ -33,6 +33,7 @@
  */
 
 namespace mod_kuet\persistents;
+
 use core\persistent;
 use moodle_exception;
 

@@ -31,7 +31,9 @@
  * @author     3IPUNT <contacte@tresipunt.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace mod_kuet\event;
+
 use coding_exception;
 use context_module;
 use moodle_exception;

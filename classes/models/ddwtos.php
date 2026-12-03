@@ -57,8 +57,6 @@ use question_state;
 use stdClass;
 use mod_kuet\interfaces\questionType;
 
-
-
 /**
  * Drag and drop class
  */

@@ -44,8 +44,6 @@ use mod_kuet\persistents\kuet_questions;
 use moodle_exception;
 use stdClass;
 
-
-
 /**
  * Copy question class
  */

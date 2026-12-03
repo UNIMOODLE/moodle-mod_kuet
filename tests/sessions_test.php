@@ -31,6 +31,7 @@
  * @author     3IPUNT <contacte@tresipunt.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace mod_kuet;
 
 use core\invalid_persistent_exception;
@@ -110,15 +111,14 @@ final class sessions_test extends \advanced_testcase {
         $sid = $generator->create_session($kuet, (object) $this->sessionmock);
         $session = new kuet_sessions($sid);
 
-        foreach (
-            [
+        $cases = [
             [sessions::PODIUM_MANUAL, 1, 1, get_string('yes') . ' (' . get_string('podium100label', 'mod_kuet') . ')'],
             [sessions::PODIUM_PROGRAMMED, 1, 1, get_string('yes') . ' (' . get_string('podium100label', 'mod_kuet') . ')'],
             [sessions::PODIUM_MANUAL, 1, 0, get_string('yes')],
             [sessions::PODIUM_MANUAL, 0, 1, get_string('no')],
             [sessions::RACE_MANUAL, 1, 1, get_string('yes')],
-            ] as [$mode, $graded, $first100, $expected]
-        ) {
+        ];
+        foreach ($cases as [$mode, $graded, $first100, $expected]) {
             $session->set('sessionmode', $mode);
             $session->set('sgrade', $graded);
             $session->set('podiumfirst100', $first100);
@@ -330,10 +330,11 @@ final class sessions_test extends \advanced_testcase {
         foreach ([$first, $second, $teacher] as $viewer) {
             self::setUser($viewer);
             $generic = $PAGE->get_renderer('core')->image_url('u/f1')->out(false);
-            foreach (
-                [sessions::get_provisional_ranking($sid, $kuet->cmid, 0),
-                    sessions::get_final_ranking($sid, $kuet->cmid)] as $ranking
-            ) {
+            $rankings = [
+                sessions::get_provisional_ranking($sid, $kuet->cmid, 0),
+                sessions::get_final_ranking($sid, $kuet->cmid),
+            ];
+            foreach ($rankings as $ranking) {
                 $this->assertCount(2, $ranking);
                 $names = array_column($ranking, 'userfullname');
                 $this->assertSame($viewer->id === $teacher->id ? 2 : 1, count(array_filter(

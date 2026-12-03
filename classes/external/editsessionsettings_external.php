@@ -45,8 +45,6 @@ use core_external\external_value;
 use invalid_parameter_exception;
 use mod_kuet\persistents\kuet_sessions;
 
-
-
 /**
  * Edit session settings class
  */

@@ -31,6 +31,7 @@
  * @author     3IPUNT <contacte@tresipunt.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace mod_kuet\external;
 
 use coding_exception;
@@ -55,8 +56,6 @@ use mod_kuet\persistents\kuet_user_progress;
 use moodle_exception;
 use ReflectionException;
 use stdClass;
-
-
 
 /**
  * Jump to question class

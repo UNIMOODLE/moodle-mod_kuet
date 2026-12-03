@@ -33,6 +33,7 @@
  */
 
 namespace mod_kuet\api;
+
 use cache;
 use cache_application;
 use coding_exception;
@@ -45,6 +46,7 @@ use mod_kuet\persistents\kuet_sessions;
 use moodle_exception;
 use moodle_url;
 use stdClass;
+
 defined('MOODLE_INTERNAL') || die();
 global $CFG;
 require_once("$CFG->dirroot/group/lib.php");

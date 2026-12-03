@@ -57,8 +57,6 @@ use moodle_exception;
 use ReflectionException;
 use stdClass;
 
-
-
 /**
  * Next question class
  */

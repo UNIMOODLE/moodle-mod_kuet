@@ -31,6 +31,7 @@
  * @author     3IPUNT <contacte@tresipunt.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace mod_kuet\external;
 
 use coding_exception;
@@ -62,8 +63,6 @@ use mod_kuet\persistents\kuet_sessions;
 use moodle_exception;
 use ReflectionException;
 use stdClass;
-
-
 
 /**
  * Get user response to question class
@@ -133,7 +132,8 @@ class getuserquestionresponse_external extends external_api {
             $data->kuetid = $response->get('kuet');
             $data->questionid = $response->get('questionid');
             $result = $response->get('result');
-        } else if ($uid !== 0) { // It is a response review, where there is no response for the user. Mock required.
+        } else if ($uid !== 0) {
+            // A response review without a response for the user requires a mock.
             $question = new kuet_questions($kid);
             $other = new stdClass();
             $other->questionid = $question->get('questionid');

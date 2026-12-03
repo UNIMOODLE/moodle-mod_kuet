@@ -45,8 +45,6 @@ use invalid_parameter_exception;
 use mod_kuet\models\teacher;
 use moodle_exception;
 
-
-
 /**
  * Sessions panel class
  */

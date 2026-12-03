@@ -31,6 +31,7 @@
  * @author     3IPUNT <contacte@tresipunt.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace mod_kuet\external;
 
 use coding_exception;
@@ -51,8 +52,6 @@ use mod_kuet\persistents\kuet_questions_responses;
 use mod_kuet\persistents\kuet_sessions;
 use mod_kuet\persistents\kuet_sessions_grades;
 use mod_kuet\persistents\kuet_user_progress;
-
-
 
 /**
  * Delete session class

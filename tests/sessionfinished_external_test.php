@@ -17,6 +17,7 @@
 namespace mod_kuet;
 
 use mod_kuet\models\questions;
+
 /**
  * Session finished service test
  *
