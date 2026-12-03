@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.0.3-MOODLE_405
+
+- Added the optional "First place receives 100%" setting for graded podium
+  sessions. When enabled, session grades are normalised against the leading
+  participant or team; new sessions enable it by default. Existing sessions and
+  backups made before this setting was introduced retain the previous calculation.
+- Corrected podium scoring for questions without a configured time limit and
+  refresh affected session and gradebook grades when the leading score changes.
+- Improved anonymous sessions so students can recognise their own name and
+  picture, or their own team, in the waiting room and rankings, while other
+  participants remain anonymous. Team images use Moodle-accessible URLs.
+- Replaced student-oriented labels with team labels in group-mode ranking and
+  race views, and stopped blocking browser developer tools.
+- Fixed duplicate participants in session reports when users have multiple
+  enrolments or belong to multiple groups in a grouping.
+- Added group validation to session configuration and launch: missing or
+  ambiguous group membership is reported and prevents starting the session.
+- Fixed fullscreen page margins and kept the student's team badge above the
+  answer area. Multiple-choice answers now occupy a full row in portrait mode.
+- Added APIs for retrieving sessions and updating programmed session schedules.
+
 ## v1.0.1-MOODLE_405
 - Fixed the grade item of the activity, which was created with the site-wide
   maximum grade instead of the maximum configured on the activity itself, so a
